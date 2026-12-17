@@ -1497,7 +1497,7 @@ function fillIn(text, ctx, key) {
 
 /* The life story, like a long food-blog post: the normal opening, notes on each
    ingredient, the rambling part, a step-by-step walk-through, an FAQ and then the
-   unhinged part. A heading every 3 or 4 paragraphs, a "Jump to recipe" button every 6. */
+   unhinged part. A heading every 3 or 4 paragraphs, and 3 "Jump to recipe" buttons, a quarter, half and three quarters of the way through. */
 function storyHTML(on, ctx, seed) {
   if (!on) return '';
   const pools = STORY.map((pool, level) => shuffled(pool, seed + 'story' + level)
@@ -1516,6 +1516,8 @@ function storyHTML(on, ctx, seed) {
     { heading: 'Frequently asked questions', blocks: shuffled(FAQ, seed + 'faq').map(([q, a], k) =>
       `<p><b>${fillIn(q, ctx, seed + 'q' + k)}</b><br>${fillIn(a, ctx, seed + 'q' + k)}</p>`) }];
   const headings = shuffled(STORY_HEADINGS, seed + 'head');
+  const total = sections.reduce((n, section) => n + section.blocks.length, 0);
+  const jumps = new Set([1, 2, 3].map(k => Math.round(total * k / 4)));
   let html = '', heading = 0, count = 0;
   for (const section of sections) {
     let since = 0;
@@ -1528,7 +1530,7 @@ function storyHTML(on, ctx, seed) {
       html += block;
       since++;
       // like real food blogs, offer an escape every few paragraphs
-      if (++count % 6 == 0) html += '<p><button class="jump" type="button" data-jump="rc">Jump to recipe</button></p>';
+      if (jumps.has(++count)) html += '<p><button class="jump" type="button" data-jump="rc">Jump to recipe</button></p>';
     });
   }
   return html;
