@@ -8,16 +8,20 @@
 <link href="https://fonts.googleapis.com/css2?family=Lora:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#e9e6e1,#151413);--ink:light-dark(#22201d,#efebe6);--soft:light-dark(#6b655e,#aaa39b);--panel:light-dark(#fff,#211f1d);--field:light-dark(#f6f4f1,#2b2826);--line:light-dark(#dcd7d0,#3a3633);--acc:#d4572a}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-main{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:24px;max-width:1300px;margin:auto;padding:20px max(16px,3vw) 48px;align-items:start}
-@media(max-width:940px){main{grid-template-columns:minmax(0,1fr)}}
-.ctl{display:grid;gap:16px}
-@media(min-width:941px){.ctl{position:sticky;top:16px}}
-.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
-.box h2{font:700 17px/1.25 Inter,sans-serif;margin:0 0 4px}
+body{background:#fff;color:#2a2724;font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+/* the settings panel: a drawer on the right on wide screens, a sheet at the bottom on small ones */
+.ctl{position:fixed;z-index:5;right:0;top:0;bottom:0;width:360px;overflow:auto;background:#fff;border-left:1px solid var(--line);box-shadow:-10px 0 30px #0000001a;padding:16px 18px 24px}
+.ctl[hidden]{display:none}
+@media(min-width:1180px){body.side{padding-right:360px}}
+@media(max-width:700px){.ctl{top:auto;width:auto;left:0;max-height:72vh;border-left:0;border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -10px 30px #00000026}}
+.ptop{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ptop h2{font:700 18px/1.25 Inter,sans-serif;margin:0}
+.ptop .x{font-size:24px;line-height:1;padding:4px 12px;min-height:40px}
+.fab{position:fixed;z-index:4;right:18px;bottom:max(18px,env(safe-area-inset-bottom,0px));background:var(--acc);border-color:var(--acc);color:#fff;border-radius:999px;padding:12px 20px;box-shadow:0 6px 20px #00000033}
+.fab[hidden]{display:none}
 button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 button{font:600 14px Inter,sans-serif;min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--field);color:var(--ink);cursor:pointer}
@@ -48,19 +52,17 @@ input[type=range]{width:100%;height:40px;accent-color:var(--acc);margin:0}
 .cmnav button{min-width:120px;min-height:52px;font-size:17px;background:#fff;color:#2a2724;border-color:#d9d0c6}
 .cmnav button.go{background:#d4572a;border-color:#d4572a;color:#fff}
 @media(prefers-reduced-motion:reduce){.cmbar i{transition:none}}
-/* recipe picker */
-.picks{max-width:1300px;margin:auto;padding:20px max(16px,3vw) 0}
-.picks h2{font:700 20px/1.2 Lora,Georgia,serif;margin:0}
-.ph{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;margin:0 0 12px}.ph .tog{margin:0}
-.cats{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;border-bottom:1px solid var(--line);padding-bottom:10px}
-.cat{background:none;border:1px solid transparent;border-radius:999px;padding:6px 14px;font:600 14px/1.2 inherit;color:var(--soft);min-height:0}
-.cat:hover{color:var(--ink);border-color:var(--line)}
-.cat[aria-selected=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
-.rlist{display:flex;flex-wrap:wrap;gap:4px 22px;margin:0;padding:0;list-style:none}
-.rl{background:none;border:none;padding:6px 0;font:500 15.5px/1.3 inherit;color:var(--ink);text-align:start;min-height:0;border-radius:0}
-.rl small{color:var(--soft);font-weight:400;margin-left:6px;font-size:13px}
+/* the blog's menu: categories in the header, their recipes in the strip below */
+.cats{display:flex;flex-wrap:wrap;gap:2px 4px}
+.cat{background:none;border:0;border-radius:6px;padding:6px 10px;font:500 14.5px/1.2 Inter,sans-serif;color:#5a554f;min-height:40px}
+.cat:hover{color:#2a2724;background:#f6f1ec}
+.cat[aria-pressed=true]{color:#d4572a;font-weight:700;box-shadow:inset 0 -2px #d4572a;border-radius:0}
+.sub{background:#fbf6f1;border-bottom:1px solid #eee9e3}
+.rlist{display:flex;flex-wrap:wrap;gap:2px 22px;margin:0 auto;max-width:1100px;padding:8px clamp(16px,4vw,44px);list-style:none}
+.rl{background:none;border:none;padding:6px 0;font:500 14.5px/1.3 Inter,sans-serif;color:#2a2724;text-align:start;min-height:36px;border-radius:0}
+.rl small{display:inline-block;color:#8a837b;font-weight:400;margin-left:6px;font-size:12.5px}
 .rl:hover{text-decoration:underline;text-underline-offset:3px}
-.rl[aria-pressed=true]{color:var(--acc);font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.rl[aria-pressed=true]{color:#d4572a;font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
 /* printable card */
 #pc{position:fixed;inset:0;z-index:11;background:#2a2724e6;overflow:auto;display:block}
 #pc[hidden]{display:none}
@@ -70,16 +72,12 @@ input[type=range]{width:100%;height:40px;accent-color:var(--acc);margin:0}
 .pcwrap{padding:16px max(16px,3vw) 40px}
 #toast{min-height:20px;font-size:13px;color:var(--soft);margin-top:6px}
 
-/* the fake website: always a light-mode page, like a screenshot */
-.win{color-scheme:light;background:#fff;color:#2a2724;border-radius:12px;overflow:hidden;box-shadow:0 1px 0 #0000001a,0 18px 50px #00000030}
-.chrome{display:flex;align-items:center;gap:12px;background:#ecebe9;padding:10px 14px;border-bottom:1px solid #d9d6d2}
-.dots{display:flex;gap:7px;flex:none}.dots i{width:12px;height:12px;border-radius:50%;background:#ff5f57}.dots i+i{background:#febc2e}.dots i+i+i{background:#28c840}
-.url{flex:1;background:#fff;border-radius:7px;padding:5px 12px;font-size:13px;color:#6b665f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.nav{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:16px clamp(16px,4vw,44px);border-bottom:1px solid #eee9e3}
+/* the blog itself */
+.nav{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;max-width:1100px;margin:auto;padding:12px clamp(16px,4vw,44px)}
+header.nav{border-bottom:0}
 .logo{font:700 22px Lora,Georgia,serif;color:#2a2724;display:flex;align-items:center;gap:8px}
 .logo svg{width:26px;height:26px}
-.links{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;font-weight:500;color:#5a554f}
-.page{max-width:780px;margin:auto;padding:22px clamp(16px,4vw,44px) 40px}
+.page{max-width:780px;margin:auto;padding:22px clamp(16px,4vw,44px) 90px}
 .crumbs{font-size:13px;color:#8a837b;margin:0 0 10px}
 .page h1{font:700 clamp(30px,4.6vw,44px)/1.1 Lora,Georgia,serif;margin:0 0 10px;color:#221f1c}
 .by{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;font-size:14px;color:#6f6962;margin-bottom:16px}
@@ -128,7 +126,7 @@ input[type=range]{width:100%;height:40px;accent-color:var(--acc);margin:0}
 .cb ol li.sub{display:block;font-weight:700;counter-increment:none}.cb ol li.sub::before{display:none}
 .notes{background:#fbf6f1;border-radius:10px;padding:12px 16px;margin:0 0 22px;font-size:15px}
 .notes p{margin:0 0 6px}
-.foot{border-top:1px solid #eee9e3;padding:18px clamp(16px,4vw,44px);font-size:13px;color:#8a837b;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.foot{max-width:1100px;margin:auto;border-top:1px solid #eee9e3;padding:18px clamp(16px,4vw,44px);font-size:13px;color:#8a837b;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
 mark{background:none;color:inherit}
 </style>
 <!-- the printable card; these styles are also copied into the downloaded file -->
@@ -144,29 +142,24 @@ mark{background:none;color:inherit}
 @media(max-width:600px){.rcard .g{grid-template-columns:minmax(0,1fr)}.rcard{padding:20px 18px}}</style>
 </head>
 <body>
-<section class="picks" aria-label="Recipes"><div class="ph"><h2>Pick a recipe</h2><label class="tog"><input type="checkbox" id="story"> Include the blogger’s life story</label></div><div class="cats" id="cats" role="tablist" aria-label="Recipe categories"></div><ul class="rlist" id="samples"></ul></section>
-<main>
-<section class="ctl">
-<div class="box">
-<h2>How ridiculous?</h2>
+<header class="nav"><div class="logo"><svg viewBox="0 0 26 26" aria-hidden="true"><ellipse cx="9" cy="8" rx="5.5" ry="7" fill="#d4572a"/><rect x="7.6" y="13" width="2.8" height="12" rx="1.4" fill="#d4572a"/><path d="M16 1v8a3 3 0 0 0 6 0V1M19 1v24" stroke="#2a2724" stroke-width="2" fill="none" stroke-linecap="round"/></svg>Home Kitchen</div>
+<nav class="cats" id="cats" aria-label="Recipe categories"></nav></header>
+<div class="sub"><ul class="rlist" id="samples" aria-label="Recipes"></ul></div>
+<main id="site"></main>
+<footer class="foot"><span>© 2026 Home Kitchen</span><span>Recipes · Newsletter · Contact</span></footer>
+
+<button type="button" class="fab" id="paneltog" aria-controls="panel" aria-expanded="false">How ridiculous?</button>
+<aside class="ctl" id="panel" aria-label="How ridiculous?" hidden>
+<div class="ptop"><h2>How ridiculous?</h2><button type="button" class="x" id="panelx" aria-label="Close">×</button></div>
 <div id="sliders"></div>
 <div class="row" id="presets"></div>
 <div class="togs">
+<label class="tog"><input type="checkbox" id="story"> Include the blogger’s life story</label>
 <label class="tog"><input type="checkbox" id="wi"> Weird ingredient list</label>
 </div>
 <div class="row"><button class="go" id="shuffle" type="button">Reshuffle</button><button id="cm1" type="button">Cook mode</button><button id="pc1" type="button">Printable card</button><button id="copy" type="button">Copy recipe</button><button id="link" type="button">Copy share link</button></div>
 <div id="toast"></div>
-</div>
-</section>
-
-<section class="win" aria-label="Recipe page preview">
-<div class="chrome"><div class="dots"><i></i><i></i><i></i></div><div class="url" id="url"></div></div>
-<div class="nav"><div class="logo"><svg viewBox="0 0 26 26" aria-hidden="true"><ellipse cx="9" cy="8" rx="5.5" ry="7" fill="#d4572a"/><rect x="7.6" y="13" width="2.8" height="12" rx="1.4" fill="#d4572a"/><path d="M16 1v8a3 3 0 0 0 6 0V1M19 1v24" stroke="#2a2724" stroke-width="2" fill="none" stroke-linecap="round"/></svg>Home Kitchen</div>
-<div class="links"><span>Recipes</span><span>Breakfast</span><span>Quick dinners</span><span>Baking</span><span>About</span></div></div>
-<div id="site"></div>
-<div class="foot"><span>© 2026 Home Kitchen</span><span>Recipes · Newsletter · Contact</span></div>
-</section>
-</main>
+</aside>
 <div id="pc" hidden role="dialog" aria-modal="true" aria-label="Printable recipe card">
 <div class="pctop"><button type="button" class="go" id="pcd">Download printable card</button><button type="button" id="pcx">Close</button><span id="pcmsg"></span></div>
 <div class="pcwrap"><div id="pcard"></div></div>
@@ -1807,7 +1800,7 @@ function build() {
 
   /* the page */
   const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'recipe';
-  $('url').textContent = `homekitchen.example/recipes/${slug}`;
+  document.title = `${title} | Home Kitchen`;
   $('site').innerHTML = `<article class="page"><p class="crumbs">Home › Recipes › ${tE}</p><h1>${tE}</h1>
 <div class="by"><span>Updated ${new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</span>${ratingHTML(title)}<button class="jump" type="button" data-jump="rc">Jump to recipe</button></div>
 ${heroSVG(tl, tE)}<div class="intro">${introHTML}${story}</div>
@@ -2270,7 +2263,7 @@ const shortTime = text => {
   return m < 60 ? `${m} min` : `${Math.floor(m / 60)} hr${m % 60 ? ` ${m % 60} min` : ''}`;
 };
 function drawPicker() {
-  $('cats').innerHTML = CATEGORIES.map(c => `<button type="button" class="cat" role="tab" data-c="${c}" aria-selected="${c == category}">${c}</button>`).join('');
+  $('cats').innerHTML = CATEGORIES.map(c => `<button type="button" class="cat" data-c="${c}" aria-pressed="${c == category}">${c}</button>`).join('');
   $('samples').innerHTML = SAMPLES.map((s, i) => [s, i]).filter(([s]) => s[1] == category)
     .map(([s, i]) => `<li><button type="button" class="rl" data-i="${i}" aria-pressed="${s[2] == S.r}">${s[2].split('\n')[0]}<small>${shortTime(s[2])}</small></button></li>`).join('');
 }
@@ -2302,7 +2295,17 @@ $('presets').innerHTML = PRESETS.map((p, i) => `<button type="button" data-p="${
 drawPicker();
 
 addEventListener('input', e => { if (e.target.closest('.ctl')) sync(); });
-$('story').addEventListener('change', sync);
+// the settings panel: open or closed is remembered; it starts open on wide screens
+function setPanel(open) {
+  S.panel = open;
+  $('panel').hidden = !open;
+  $('paneltog').hidden = open;
+  $('paneltog').setAttribute('aria-expanded', open);
+  document.body.classList.toggle('side', open);
+  save();
+}
+$('paneltog').addEventListener('click', () => { setPanel(true); $('panelx').focus(); });
+$('panelx').addEventListener('click', () => { setPanel(false); $('paneltog').focus(); });
 // "Jump to recipe" and "comments" buttons on the fake page
 $('site').addEventListener('click', e => {
   if (e.target.id == 'morec') return showMoreComments(current.name);
@@ -2341,6 +2344,7 @@ function start(data) {
   readHash();
   fill();
   sync();
+  setPanel(typeof S.panel == 'boolean' ? S.panel : innerWidth >= 1180);
 }
 
 window.claude?.hot?.snapshot?.(() => S);
