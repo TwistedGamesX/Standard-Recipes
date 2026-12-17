@@ -22,6 +22,11 @@ body{background:#fff;color:#2a2724;font:16px/1.55 Inter,system-ui,sans-serif;ove
 .ptop .x{font-size:24px;line-height:1;padding:4px 12px;min-height:40px}
 .fab{position:fixed;z-index:4;right:18px;bottom:max(18px,env(safe-area-inset-bottom,0px));background:var(--acc);border-color:var(--acc);color:#fff;border-radius:999px;padding:12px 20px;box-shadow:0 6px 20px #00000033}
 .fab[hidden]{display:none}
+/* "Put this button and panel on the left" */
+body.left .fab{right:auto;left:18px}
+body.left .ctl{right:auto;left:0;border-left:0;border-right:1px solid var(--line);box-shadow:10px 0 30px #0000001a}
+@media(min-width:1180px){body.side.left{padding-right:0;padding-left:360px}}
+@media(max-width:700px){body.left .ctl{border-right:0;box-shadow:0 -10px 30px #00000026}}
 button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 button{font:600 14px Inter,sans-serif;min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--field);color:var(--ink);cursor:pointer}
@@ -156,6 +161,7 @@ mark{background:none;color:inherit}
 <div class="togs">
 <label class="tog"><input type="checkbox" id="story"> Include the blogger’s life story</label>
 <label class="tog"><input type="checkbox" id="wi"> Weird ingredient list</label>
+<label class="tog"><input type="checkbox" id="leftside"> Put this button and panel on the left</label>
 </div>
 <div class="row"><button class="go" id="shuffle" type="button">Reshuffle</button><button id="cm1" type="button">Cook mode</button><button id="pc1" type="button">Printable card</button><button id="copy" type="button">Copy recipe</button><button id="link" type="button">Copy share link</button></div>
 <div id="toast"></div>
@@ -2296,7 +2302,14 @@ $('sliders').innerHTML = SLIDERS.map(s => `<div class="sl"><div><label for="s_${
 $('presets').innerHTML = PRESETS.map((p, i) => `<button type="button" data-p="${i}">${p[0]}</button>`).join('');
 drawPicker();
 
-addEventListener('input', e => { if (e.target.closest('.ctl')) sync(); });
+addEventListener('input', e => { if (e.target.closest('.ctl') && e.target.id != 'leftside') sync(); });
+function setSide(left) {
+  S.left = left;
+  $('leftside').checked = left;
+  document.body.classList.toggle('left', left);
+  save();
+}
+$('leftside').addEventListener('change', e => setSide(e.target.checked));
 // the settings panel: open or closed is remembered; it starts open on wide screens
 function setPanel(open) {
   S.panel = open;
@@ -2347,6 +2360,7 @@ function start(data) {
   fill();
   sync();
   setPanel(typeof S.panel == 'boolean' ? S.panel : innerWidth >= 1180);
+  setSide(!!S.left);
 }
 
 window.claude?.hot?.snapshot?.(() => S);
