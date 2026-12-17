@@ -1,0 +1,2351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recipe absurdifier</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lora:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9e6e1,#151413);--ink:light-dark(#22201d,#efebe6);--soft:light-dark(#6b655e,#aaa39b);--panel:light-dark(#fff,#211f1d);--field:light-dark(#f6f4f1,#2b2826);--line:light-dark(#dcd7d0,#3a3633);--acc:#d4572a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+main{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:24px;max-width:1300px;margin:auto;padding:20px max(16px,3vw) 48px;align-items:start}
+@media(max-width:940px){main{grid-template-columns:minmax(0,1fr)}}
+.ctl{display:grid;gap:16px}
+@media(min-width:941px){.ctl{position:sticky;top:16px}}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.box h2{font:700 17px/1.25 Inter,sans-serif;margin:0 0 4px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+button{font:600 14px Inter,sans-serif;min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--field);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--ink)}
+button.go{background:var(--acc);border-color:var(--acc);color:#fff}
+.sl{margin-top:10px}
+.sl div{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.sl span{color:var(--acc)}
+.sl small{display:block;font-size:13px;color:var(--soft)}
+input[type=range]{width:100%;height:40px;accent-color:var(--acc);margin:0}
+
+/* side panel */
+.tog{display:flex;align-items:center;gap:10px;min-height:40px;margin-top:10px;font-weight:500;cursor:pointer}
+.tog input{width:20px;height:20px;accent-color:var(--acc)}
+.togs{margin-top:10px;display:grid}
+.cmb{margin-top:12px}
+/* cook mode */
+#cm{position:fixed;inset:0;z-index:10;background:#fffaf5;color:#2a2724;color-scheme:light;display:grid;grid-template-rows:auto auto 1fr auto}
+#cm[hidden]{display:none}
+.cmtop{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px max(16px,4vw);font:700 18px Lora,Georgia,serif}
+.cmtop button{background:#fff;color:#2a2724;border-color:#d9d0c6}
+.cmbar{height:6px;background:#efe3d8}.cmbar i{display:block;height:100%;background:#d4572a;transition:width .2s}
+.cmbody{overflow:auto;padding:clamp(20px,5vh,60px) max(16px,8vw);max-width:1000px;width:100%;margin:auto;align-self:center}
+.cmn{font:700 16px Inter,sans-serif;color:#d4572a;margin:0 0 12px}
+#cmtext{font:600 clamp(24px,4vw,40px)/1.3 Lora,Georgia,serif}
+#cmtext ul{font:500 clamp(18px,2.4vw,24px)/1.5 Inter,sans-serif;padding-left:1.2em;margin:0}
+.cmnav{display:flex;justify-content:space-between;gap:12px;padding:14px max(16px,4vw) max(14px,env(safe-area-inset-bottom,0px))}
+.cmnav button{min-width:120px;min-height:52px;font-size:17px;background:#fff;color:#2a2724;border-color:#d9d0c6}
+.cmnav button.go{background:#d4572a;border-color:#d4572a;color:#fff}
+@media(prefers-reduced-motion:reduce){.cmbar i{transition:none}}
+/* recipe picker */
+.picks{max-width:1300px;margin:auto;padding:20px max(16px,3vw) 0}
+.picks h2{font:700 20px/1.2 Lora,Georgia,serif;margin:0}
+.ph{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;margin:0 0 12px}.ph .tog{margin:0}
+.cats{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;border-bottom:1px solid var(--line);padding-bottom:10px}
+.cat{background:none;border:1px solid transparent;border-radius:999px;padding:6px 14px;font:600 14px/1.2 inherit;color:var(--soft);min-height:0}
+.cat:hover{color:var(--ink);border-color:var(--line)}
+.cat[aria-selected=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.rlist{display:flex;flex-wrap:wrap;gap:4px 22px;margin:0;padding:0;list-style:none}
+.rl{background:none;border:none;padding:6px 0;font:500 15.5px/1.3 inherit;color:var(--ink);text-align:start;min-height:0;border-radius:0}
+.rl small{color:var(--soft);font-weight:400;margin-left:6px;font-size:13px}
+.rl:hover{text-decoration:underline;text-underline-offset:3px}
+.rl[aria-pressed=true]{color:var(--acc);font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+/* printable card */
+#pc{position:fixed;inset:0;z-index:11;background:#2a2724e6;overflow:auto;display:block}
+#pc[hidden]{display:none}
+.pctop{position:sticky;top:0;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px max(16px,3vw);background:#2a2724}
+.pctop button{background:#fff;color:#2a2724;border-color:#fff}.pctop button.go{background:#d4572a;border-color:#d4572a;color:#fff}
+#pcmsg{color:#f4ece6;font-size:14px}
+.pcwrap{padding:16px max(16px,3vw) 40px}
+#toast{min-height:20px;font-size:13px;color:var(--soft);margin-top:6px}
+
+/* the fake website: always a light-mode page, like a screenshot */
+.win{color-scheme:light;background:#fff;color:#2a2724;border-radius:12px;overflow:hidden;box-shadow:0 1px 0 #0000001a,0 18px 50px #00000030}
+.chrome{display:flex;align-items:center;gap:12px;background:#ecebe9;padding:10px 14px;border-bottom:1px solid #d9d6d2}
+.dots{display:flex;gap:7px;flex:none}.dots i{width:12px;height:12px;border-radius:50%;background:#ff5f57}.dots i+i{background:#febc2e}.dots i+i+i{background:#28c840}
+.url{flex:1;background:#fff;border-radius:7px;padding:5px 12px;font-size:13px;color:#6b665f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:16px clamp(16px,4vw,44px);border-bottom:1px solid #eee9e3}
+.logo{font:700 22px Lora,Georgia,serif;color:#2a2724;display:flex;align-items:center;gap:8px}
+.logo svg{width:26px;height:26px}
+.links{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;font-weight:500;color:#5a554f}
+.page{max-width:780px;margin:auto;padding:22px clamp(16px,4vw,44px) 40px}
+.crumbs{font-size:13px;color:#8a837b;margin:0 0 10px}
+.page h1{font:700 clamp(30px,4.6vw,44px)/1.1 Lora,Georgia,serif;margin:0 0 10px;color:#221f1c}
+.by{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;font-size:14px;color:#6f6962;margin-bottom:16px}
+.jump{background:#d4572a;border:0;color:#fff;min-height:40px;border-radius:999px;padding:6px 16px}
+.hero{display:block;width:100%;height:auto;border-radius:10px;margin:4px 0 18px}
+.intro p{font-size:17px;line-height:1.7;margin:0 0 14px;color:#3b3733}
+.intro h2{font:700 22px/1.25 Lora,Georgia,serif;margin:26px 0 10px;color:#221f1c}
+.rating{color:#d4572a;letter-spacing:1px;font-size:15px}.rating .off{color:#e3d7cc}
+.linkish{background:none;border:0;padding:0;min-height:0;color:#d4572a;font:600 14px Inter,sans-serif;text-decoration:underline;text-underline-offset:3px}
+.comments{margin-top:34px;scroll-margin-top:16px}
+.comments h2{font:700 24px/1.2 Lora,Georgia,serif;margin:0 0 2px;color:#221f1c}
+.comments .count{margin:0 0 14px;color:#8a837b;font-size:14px}
+.comments ol{list-style:none;margin:0;padding:0}
+.comments li{border-top:1px solid #efe7df;padding:14px 0}
+.comments .who{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:14px;color:#8a837b}
+.comments .who b{color:#2a2724;font-size:15px}
+.comments li p{margin:6px 0 0;font-size:15.5px;line-height:1.55;color:#3b3733}
+.comments li>.rating{display:block;margin-top:2px}
+.comments .acts{display:flex;gap:16px;margin-top:6px;font-size:13px;color:#8a837b;font-weight:600}
+.comments .more{text-align:center;margin:10px 0 0}.comments .more button{display:inline-block;background:#fff;cursor:pointer;min-height:40px;font-weight:600;border:1px solid var(--line);border-radius:999px;padding:8px 18px;font-size:14px;color:#3b3733}
+.reply .who{font-size:13px}.reply .who span{background:#d4572a;color:#fff;border-radius:4px;padding:0 6px;font-size:11px;font-weight:600}
+.reply{margin:10px 0 0 18px;padding:8px 12px;border-left:3px solid #d4572a;background:#fbf6f1;border-radius:0 8px 8px 0;font-size:14px}
+.reply b{color:#d4572a}
+.card{border:2px solid #efe7df;border-radius:14px;margin-top:26px;overflow:hidden;scroll-margin-top:16px}
+.ch{background:#fbf6f1;padding:22px clamp(16px,3vw,28px) 18px;border-bottom:1px solid #efe7df}
+.ch h2{font:700 clamp(24px,3.4vw,30px)/1.15 Lora,Georgia,serif;margin:0 0 6px;color:#221f1c}
+.ch p{margin:0;color:#5f5953;font-size:15px}
+.meta{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:#efe7df;border-bottom:1px solid #efe7df}
+.meta div{background:#fff;padding:12px 14px}
+.meta dt{font-size:12.5px;font-weight:700;color:#d4572a}
+.meta dd{margin:2px 0 0;font-size:14.5px;font-weight:600;line-height:1.35;color:#2a2724}
+@media(max-width:640px){.meta{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cb{padding:20px clamp(16px,3vw,28px) 6px}
+.cb h3{font:700 21px/1.2 Lora,Georgia,serif;margin:6px 0 10px;color:#221f1c}
+.cb ul,.cb ol{list-style:none;margin:0 0 18px;padding:0}
+.cb ul li{border-bottom:1px solid #f2ede8}
+.cb ul label{display:flex;gap:12px;padding:9px 0;cursor:pointer;line-height:1.45;font-size:15.5px}
+.cb input{flex:none;appearance:none;width:20px;height:20px;margin:1px 0 0;border:2px solid #d4572a;border-radius:5px;display:grid;place-items:center;cursor:pointer;background:#fff}
+.cb input:checked{background:#d4572a}
+.cb input:checked::after{content:"";width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+.cb input:checked+span{text-decoration:line-through;color:#9b948c}
+.cb li.sub{border:0;padding:10px 0 2px;font-weight:700;font-size:15px}
+.cb ol{counter-reset:s}
+.cb ol li{counter-increment:s;display:grid;grid-template-columns:32px minmax(0,1fr);gap:12px;padding:0 0 16px;font-size:15.5px;line-height:1.6}
+.cb ol li::before{content:counter(s);width:28px;height:28px;border-radius:50%;background:#d4572a;color:#fff;font:700 14px/28px Inter,sans-serif;text-align:center;margin-top:1px}
+.cb ol li.sub{display:block;font-weight:700;counter-increment:none}.cb ol li.sub::before{display:none}
+.notes{background:#fbf6f1;border-radius:10px;padding:12px 16px;margin:0 0 22px;font-size:15px}
+.notes p{margin:0 0 6px}
+.foot{border-top:1px solid #eee9e3;padding:18px clamp(16px,4vw,44px);font-size:13px;color:#8a837b;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+mark{background:none;color:inherit}
+</style>
+<!-- the printable card; these styles are also copied into the downloaded file -->
+<style id="cardcss">.rcard{background:#fff;color:#2a2724;max-width:760px;margin:0 auto;border-radius:10px;border-top:12px solid #d4572a;box-shadow:0 10px 30px #0003;padding:26px 30px 22px;font:13.5px/1.5 Inter,system-ui,sans-serif}
+.rcard h1{font:700 28px/1.1 Lora,Georgia,serif;margin:0 0 6px}
+.rcard .m{color:#6f6962;font-size:13px;margin:0 0 14px;padding-bottom:12px;border-bottom:2px dashed #ead9cc}
+.rcard .g{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:24px}
+.rcard h2{font:700 15px/1.2 Lora,Georgia,serif;color:#d4572a;margin:0 0 6px}
+.rcard ul{margin:0;padding-left:1.1em}.rcard li{margin:0 0 5px}
+.rcard ol{margin:0;padding-left:1.4em}.rcard ol li::marker{color:#d4572a;font-weight:700}
+.rcard .f{margin:16px 0 0;font-size:11.5px;color:#9b948c;text-align:end}
+.rcard mark{background:none;color:inherit}
+@media(max-width:600px){.rcard .g{grid-template-columns:minmax(0,1fr)}.rcard{padding:20px 18px}}</style>
+</head>
+<body>
+<section class="picks" aria-label="Recipes"><div class="ph"><h2>Pick a recipe</h2><label class="tog"><input type="checkbox" id="story"> Include the blogger’s life story</label></div><div class="cats" id="cats" role="tablist" aria-label="Recipe categories"></div><ul class="rlist" id="samples"></ul></section>
+<main>
+<section class="ctl">
+<div class="box">
+<h2>How ridiculous?</h2>
+<div id="sliders"></div>
+<div class="row" id="presets"></div>
+<div class="togs">
+<label class="tog"><input type="checkbox" id="wi"> Weird ingredient list</label>
+</div>
+<div class="row"><button class="go" id="shuffle" type="button">Reshuffle</button><button id="cm1" type="button">Cook mode</button><button id="pc1" type="button">Printable card</button><button id="copy" type="button">Copy recipe</button><button id="link" type="button">Copy share link</button></div>
+<div id="toast"></div>
+</div>
+</section>
+
+<section class="win" aria-label="Recipe page preview">
+<div class="chrome"><div class="dots"><i></i><i></i><i></i></div><div class="url" id="url"></div></div>
+<div class="nav"><div class="logo"><svg viewBox="0 0 26 26" aria-hidden="true"><ellipse cx="9" cy="8" rx="5.5" ry="7" fill="#d4572a"/><rect x="7.6" y="13" width="2.8" height="12" rx="1.4" fill="#d4572a"/><path d="M16 1v8a3 3 0 0 0 6 0V1M19 1v24" stroke="#2a2724" stroke-width="2" fill="none" stroke-linecap="round"/></svg>Home Kitchen</div>
+<div class="links"><span>Recipes</span><span>Breakfast</span><span>Quick dinners</span><span>Baking</span><span>About</span></div></div>
+<div id="site"></div>
+<div class="foot"><span>© 2026 Home Kitchen</span><span>Recipes · Newsletter · Contact</span></div>
+</section>
+</main>
+<div id="pc" hidden role="dialog" aria-modal="true" aria-label="Printable recipe card">
+<div class="pctop"><button type="button" class="go" id="pcd">Download printable card</button><button type="button" id="pcx">Close</button><span id="pcmsg"></span></div>
+<div class="pcwrap"><div id="pcard"></div></div>
+</div>
+<div id="cm" hidden role="dialog" aria-modal="true" aria-labelledby="cmt">
+<div class="cmtop"><span id="cmt"></span><button type="button" id="cmx">Exit cook mode</button></div>
+<div class="cmbar"><i id="cmp"></i></div>
+<div class="cmbody"><p class="cmn" id="cmn"></p><div id="cmtext"></div></div>
+<div class="cmnav"><button type="button" id="cmb">Back</button><button type="button" class="go" id="cmf">Next</button></div>
+</div>
+
+<script>
+{
+/* ==========================================================================
+   Helpers
+   ========================================================================== */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// a repeatable random number in [0, 1) from a string: same input, same result
+const hash = s => {
+  let h = 1779033703 ^ s.length;
+  for (let i = 0; i < s.length; i++) { h = Math.imul(h ^ s.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; }
+  h = Math.imul(h ^ h >>> 16, 2246822507);
+  h = Math.imul(h ^ h >>> 13, 3266489909);
+  return ((h ^ h >>> 16) >>> 0) / 4294967296;
+};
+const cap = s => s.replace(/^[a-z]/, c => c.toUpperCase());
+
+
+/* ==========================================================================
+   The built-in recipes: [short name, category, recipe text].
+   Their order is part of share links (#...-s0 is the first), so add new ones
+   at the end.
+   ========================================================================== */
+const SAMPLES=[
+['Pancakes','Breakfast',`Fluffy Pancakes
+Prep time: 10 minutes
+Cook time: 15 minutes
+Serves: 4
+
+Ingredients:
+1 1/2 cups all-purpose flour
+2 tablespoons sugar
+2 teaspoons baking powder
+1/2 teaspoon salt
+1 1/4 cups milk
+1 egg
+3 tablespoons butter, melted
+
+Instructions:
+1. Whisk the flour, sugar, baking powder and salt in a large bowl.
+2. Pour in the milk, egg and melted butter and stir until just combined.
+3. Heat a lightly oiled pan over medium heat.
+4. Pour 1/4 cup of batter per pancake and cook for 2 minutes per side.`],
+['Cookies','Dessert',`Chocolate Chip Cookies
+Prep time: 15 minutes
+Cook time: 11 minutes
+Serves: 24
+
+Ingredients:
+1 cup butter, softened
+3/4 cup brown sugar
+1/2 cup white sugar
+2 eggs
+2 teaspoons vanilla extract
+2 1/4 cups flour
+1 teaspoon baking soda
+a pinch of salt
+12 oz chocolate chips
+
+Instructions:
+1. Preheat the oven to 375°F.
+2. Beat the butter and both sugars until fluffy, then beat in the eggs and vanilla.
+3. Stir in the flour, baking soda and salt, then fold in the chocolate chips.
+4. Roll into 1 inch balls and place 2 inches apart on a baking sheet.
+5. Bake for 9-11 minutes, then cool on the sheet for 5 minutes.`],
+['Guacamole','Snacks',`Easy Guacamole
+Prep time: 10 minutes
+Serves: 6
+
+Ingredients:
+3 avocados, halved and pitted
+1 lime, juiced
+1/2 onion, finely diced
+2 cloves garlic, minced
+1 teaspoon salt
+1 tomato, diced
+3 tablespoons chopped cilantro
+
+Instructions:
+1. Mash the avocados in a bowl with a fork.
+2. Stir in the lime juice, salt, onion, garlic, tomato and cilantro.
+3. Let it rest for 1 hour in the fridge so the flavors get acquainted.
+
+Notes:
+Keeps for 2 days with plastic wrap pressed onto the surface.`],
+['Banana bread','Breakfast',`Banana Bread
+Prep time: 15 minutes
+Cook time: 60 minutes
+Serves: 10
+
+Ingredients:
+3 ripe bananas
+1/3 cup butter, melted
+3/4 cup sugar
+1 egg, beaten
+1 teaspoon vanilla extract
+1 teaspoon baking soda
+a pinch of salt
+1 1/2 cups all-purpose flour
+
+Instructions:
+1. Preheat the oven to 350°F and grease a loaf pan.
+2. Mash the bananas in a large bowl with a fork.
+3. Stir in the melted butter, then mix in the sugar, egg and vanilla.
+4. Sprinkle the baking soda and salt over the mixture and stir them in.
+5. Fold in the flour until just combined.
+6. Pour the batter into the loaf pan.
+7. Bake for 55-65 minutes, until a toothpick comes out clean.
+8. Cool in the pan for 10 minutes, then transfer to a rack.`],
+['Garlic spaghetti','Dinner',`Garlic Spaghetti
+Prep time: 5 minutes
+Cook time: 15 minutes
+Serves: 4
+
+Ingredients:
+1 pound spaghetti
+1/2 cup olive oil
+6 cloves garlic, thinly sliced
+1/2 teaspoon red pepper flakes
+1/4 cup chopped parsley
+1/2 cup grated parmesan
+salt, to taste
+
+Instructions:
+1. Bring a large pot of salted water to a boil.
+2. Cook the spaghetti for 9 minutes, until al dente. Scoop out 1/2 cup of the pasta water, then drain.
+3. Heat the olive oil in a large skillet over medium-low heat.
+4. Cook the garlic for 2 minutes, until golden, then stir in the red pepper flakes.
+5. Add the spaghetti and the pasta water and toss to coat.
+6. Stir in the parsley and parmesan and season with salt.
+7. Serve right away.`],
+['Tomato soup','Lunch',`Creamy Tomato Soup
+Prep time: 10 minutes
+Cook time: 30 minutes
+Serves: 4
+
+Ingredients:
+2 tablespoons butter
+1 onion, chopped
+2 cloves garlic, minced
+28 oz canned crushed tomatoes
+2 cups vegetable broth
+1 teaspoon sugar
+1 teaspoon salt
+1/2 cup heavy cream
+
+Instructions:
+1. Melt the butter in a large pot over medium heat.
+2. Cook the onion for 5 minutes, until soft, then add the garlic and cook for 1 minute.
+3. Stir in the tomatoes, broth, sugar and salt.
+4. Bring to a boil, then reduce the heat and simmer for 20 minutes.
+5. Blend the soup until smooth.
+6. Stir in the cream and heat through for 2 minutes.
+7. Serve hot.`],
+['Mac and cheese','Dinner',`Stovetop Mac and Cheese
+Prep time: 5 minutes
+Cook time: 15 minutes
+Serves: 4
+
+Ingredients:
+8 oz elbow macaroni
+2 tablespoons butter
+2 tablespoons all-purpose flour
+1 1/2 cups milk
+2 cups shredded cheddar
+1/2 teaspoon salt
+
+Instructions:
+1. Cook the macaroni in salted boiling water for 7 minutes, then drain.
+2. Melt the butter in the same pot over medium heat.
+3. Whisk in the flour and cook for 1 minute.
+4. Slowly whisk in the milk and simmer for 3 minutes, until thickened.
+5. Stir in the cheddar and salt until melted.
+6. Fold in the macaroni and serve.`],
+['Scrambled eggs','Breakfast',`Soft Scrambled Eggs
+Prep time: 2 minutes
+Cook time: 5 minutes
+Serves: 2
+
+Ingredients:
+4 eggs
+2 tablespoons milk
+1 tablespoon butter
+a pinch of salt
+
+Instructions:
+1. Whisk the eggs, milk and salt in a bowl.
+2. Melt the butter in a nonstick skillet over medium-low heat.
+3. Pour in the eggs and let them sit for 20 seconds.
+4. Stir gently with a spatula, pushing the eggs from the edges to the center.
+5. Cook for 2 minutes, until just set but still glossy.
+6. Serve right away.`],
+['French toast','Breakfast',`French Toast
+Prep time: 5 minutes
+Cook time: 10 minutes
+Serves: 4
+
+Ingredients:
+4 eggs
+2/3 cup milk
+1 teaspoon vanilla extract
+1 teaspoon cinnamon
+8 slices bread
+2 tablespoons butter
+
+Instructions:
+1. Whisk the eggs, milk, vanilla and cinnamon in a shallow dish.
+2. Melt a little of the butter in a skillet over medium heat.
+3. Dip each slice of bread in the egg mixture for 5 seconds per side.
+4. Cook for 3 minutes per side, until golden, adding more butter as needed.
+5. Serve warm.`],
+['Lemonade','Drinks',`Fresh Lemonade
+Prep time: 10 minutes
+Cook time: 5 minutes
+Serves: 6
+
+Ingredients:
+1 cup sugar
+1 cup water, for the syrup
+1 cup fresh lemon juice
+4 cups cold water
+ice, to serve
+
+Instructions:
+1. Heat the sugar and 1 cup of water in a small pot, stirring until the sugar dissolves.
+2. Let the syrup cool for 10 minutes.
+3. Pour the syrup and lemon juice into a pitcher.
+4. Stir in the cold water.
+5. Chill for 30 minutes and serve over ice.`],
+['Smoothie','Drinks',`Strawberry Banana Smoothie
+Prep time: 5 minutes
+Serves: 2
+
+Ingredients:
+1 cup frozen strawberries
+1 banana
+1 cup milk
+1/2 cup plain yogurt
+1 tablespoon honey
+
+Instructions:
+1. Add the strawberries, banana, milk, yogurt and honey to a blender.
+2. Blend on high for 1 minute, until smooth.
+3. Pour into glasses and serve.`],
+['Brownies','Dessert',`Fudgy Brownies
+Prep time: 15 minutes
+Cook time: 25 minutes
+Serves: 16
+
+Ingredients:
+1/2 cup butter, melted
+1 cup sugar
+2 eggs
+1 teaspoon vanilla extract
+1/3 cup cocoa powder
+1/2 cup all-purpose flour
+1/4 teaspoon baking powder
+1/4 teaspoon salt
+
+Instructions:
+1. Preheat the oven to 350°F and grease an 8 inch square pan.
+2. Stir the melted butter and sugar together in a bowl.
+3. Beat in the eggs and vanilla.
+4. Mix in the cocoa powder, flour, baking powder and salt until just combined.
+5. Spread the batter evenly in the pan.
+6. Bake for 20-25 minutes.
+7. Cool completely before cutting into squares.`],
+['Greek salad','Lunch',`Greek Salad
+Prep time: 15 minutes
+Serves: 4
+
+Ingredients:
+3 tomatoes, cut into wedges
+1 cucumber, sliced
+1/2 red onion, thinly sliced
+1 green pepper, sliced
+1/2 cup kalamata olives
+7 oz feta cheese
+3 tablespoons olive oil
+1 tablespoon red wine vinegar
+1 teaspoon dried oregano
+
+Instructions:
+1. Combine the tomatoes, cucumber, onion and pepper in a large bowl.
+2. Scatter the olives over the top.
+3. Place the feta on top in one piece.
+4. Whisk the olive oil, vinegar and oregano in a small bowl.
+5. Drizzle the dressing over the salad and serve.`],
+['Cupcakes','Dessert',`Vanilla Cupcakes
+Prep time: 15 minutes
+Cook time: 20 minutes
+Serves: 12
+
+Ingredients:
+1 1/2 cups all-purpose flour
+1 cup sugar
+1 1/2 teaspoons baking powder
+1/4 teaspoon salt
+1/2 cup butter, softened
+2 eggs
+2 teaspoons vanilla extract
+1/2 cup milk
+
+Instructions:
+1. Preheat the oven to 350°F and line a 12-cup muffin tin with paper liners.
+2. Whisk the flour, baking powder and salt in a bowl.
+3. Beat the butter and sugar until light and fluffy.
+4. Beat in the eggs one at a time, then the vanilla.
+5. Mix in the flour mixture and milk until just combined.
+6. Divide the batter evenly among the liners.
+7. Bake for 18-20 minutes.
+8. Cool completely before frosting.`],
+['Popcorn','Snacks',`Stovetop Popcorn
+Prep time: 2 minutes
+Cook time: 8 minutes
+Serves: 4
+
+Ingredients:
+3 tablespoons vegetable oil
+1/2 cup popcorn kernels
+2 tablespoons butter, melted
+1/2 teaspoon salt
+
+Instructions:
+1. Heat the oil in a large pot over medium-high heat with 3 kernels in it.
+2. When those 3 kernels pop, add the rest of the kernels in an even layer and cover the pot.
+3. Take the pot off the heat for 30 seconds, then put it back on the heat.
+4. Shake the pot gently while the kernels pop, with the lid slightly open to let steam out.
+5. When the popping slows to 2 to 3 seconds between pops, take the pot off the heat.
+6. Pour the popcorn into a large bowl, drizzle with the melted butter and sprinkle with the salt.
+7. Toss and serve.`],
+['Hummus','Snacks',`Smooth Hummus
+Prep time: 10 minutes
+Cook time: 0 minutes
+Serves: 6
+
+Ingredients:
+1 1/2 cups cooked chickpeas, drained
+1/4 cup tahini
+3 tablespoons lemon juice
+1 garlic clove
+2 tablespoons olive oil
+1/2 teaspoon salt
+3 tablespoons cold water
+
+Instructions:
+1. Blend the tahini and lemon juice in a food processor for 1 minute, until creamy.
+2. Add the garlic, olive oil and salt and blend for 30 seconds.
+3. Add the chickpeas and blend for 1 minute.
+4. Scrape down the sides of the bowl.
+5. With the machine running, add the cold water 1 tablespoon at a time, then blend for 2 minutes, until very smooth.
+6. Serve drizzled with a little extra olive oil.`],
+['Fried rice','Dinner',`Chicken Fried Rice
+Prep time: 10 minutes
+Cook time: 15 minutes
+Serves: 4
+
+Ingredients:
+2 tablespoons vegetable oil
+2 eggs, beaten
+1 cup diced cooked chicken
+1 cup frozen peas and carrots
+3 green onions, sliced
+2 garlic cloves, minced
+3 cups cooked white rice, cold
+3 tablespoons soy sauce
+1 teaspoon sesame oil
+
+Instructions:
+1. Heat 1 tablespoon of the vegetable oil in a large skillet or wok over medium-high heat.
+2. Add the eggs and scramble for 1 minute, until just set, then move them to a plate.
+3. Add the rest of the vegetable oil, then the garlic and the peas and carrots, and stir-fry for 2 minutes.
+4. Add the rice and chicken and stir-fry for 4 minutes, breaking up any clumps.
+5. Stir in the soy sauce, sesame oil, eggs and green onions and cook for 1 more minute.
+6. Serve hot.`],
+['Teriyaki chicken','Dinner',`Teriyaki Chicken
+Prep time: 10 minutes
+Cook time: 15 minutes
+Serves: 4
+
+Ingredients:
+1 1/2 pounds boneless chicken thighs, cut into bite-size pieces
+1 tablespoon vegetable oil
+1/3 cup soy sauce
+3 tablespoons honey
+2 tablespoons rice vinegar
+1 teaspoon grated fresh ginger
+2 garlic cloves, minced
+1 tablespoon cornstarch
+2 tablespoons water
+1 teaspoon sesame seeds
+
+Instructions:
+1. Whisk the soy sauce, honey, rice vinegar, ginger and garlic in a small bowl.
+2. Stir the cornstarch and water together in a cup until smooth.
+3. Heat the oil in a large skillet over medium-high heat.
+4. Cook the chicken for 6 to 8 minutes, turning now and then, until browned and cooked through.
+5. Pour in the sauce and simmer for 2 minutes.
+6. Stir in the cornstarch mixture and cook for 1 minute more, until the sauce is thick and glossy.
+7. Sprinkle with the sesame seeds and serve with rice.`],
+['Beef and broccoli','Dinner',`Beef and Broccoli
+Prep time: 15 minutes
+Cook time: 15 minutes
+Serves: 4
+
+Ingredients:
+1 pound flank steak, thinly sliced
+1 tablespoon cornstarch
+4 cups broccoli florets
+2 tablespoons vegetable oil
+2 garlic cloves, minced
+1/4 cup soy sauce
+2 tablespoons oyster sauce
+1 tablespoon brown sugar
+1/2 cup beef broth
+
+Instructions:
+1. Toss the steak with the cornstarch in a bowl.
+2. Whisk the soy sauce, oyster sauce, brown sugar and beef broth in a small bowl.
+3. Heat 1 tablespoon of the oil in a large skillet over high heat.
+4. Cook the broccoli for 3 minutes, until bright green, then move it to a plate.
+5. Add the rest of the oil and cook the steak for 3 to 4 minutes, until browned.
+6. Add the garlic and cook for 30 seconds.
+7. Pour in the sauce, return the broccoli to the pan and simmer for 2 minutes, until the sauce thickens.
+8. Serve over rice.`],
+['Miso soup','Lunch',`Miso Soup
+Prep time: 10 minutes
+Cook time: 10 minutes
+Serves: 4
+
+Ingredients:
+4 cups dashi
+3 tablespoons white miso paste
+7 ounces silken tofu, cubed
+1 tablespoon dried wakame seaweed
+2 green onions, thinly sliced
+
+Instructions:
+1. Soak the wakame in a small bowl of warm water for 5 minutes, then drain.
+2. Bring the dashi to a simmer in a medium pot over medium heat.
+3. Put the miso in a small bowl and whisk in a ladle of the warm dashi until smooth.
+4. Turn the heat to low and stir the miso mixture into the pot.
+5. Add the tofu and wakame and heat for 2 minutes. Don’t let the soup boil.
+6. Ladle into bowls and top with the green onions.`],
+['Cucumber salad','Snacks',`Smashed Cucumber Salad
+Prep time: 25 minutes
+Cook time: 0 minutes
+Serves: 4
+
+Ingredients:
+2 English cucumbers
+1 teaspoon salt
+2 garlic cloves, minced
+2 tablespoons rice vinegar
+1 tablespoon soy sauce
+2 teaspoons sesame oil
+1 teaspoon sugar
+1/2 teaspoon chili flakes
+
+Instructions:
+1. Lay the cucumbers on a cutting board and press down on them with the flat side of a large knife until they crack open.
+2. Cut them into bite-size pieces and toss with the salt in a colander.
+3. Let them drain for 15 minutes.
+4. Whisk the garlic, rice vinegar, soy sauce, sesame oil, sugar and chili flakes in a large bowl.
+5. Shake off any liquid from the cucumbers, add them to the bowl and toss to coat.
+6. Serve right away.`],
+['Mango sticky rice','Dessert',`Mango Sticky Rice
+Prep time: 2 hours
+Cook time: 25 minutes
+Serves: 4
+
+Ingredients:
+1 1/2 cups Thai sticky rice
+1 1/2 cups coconut milk, divided
+1/3 cup sugar
+1/2 teaspoon salt, divided
+1 teaspoon cornstarch
+2 ripe mangoes
+1 teaspoon toasted sesame seeds
+
+Instructions:
+1. Rinse the rice in cold water until the water runs clear, then soak it in fresh water for 2 hours.
+2. Drain the rice, spread it in a steamer basket lined with cheesecloth and steam for 20 to 25 minutes, until tender and chewy.
+3. Meanwhile, warm 1 cup of the coconut milk with the sugar and 1/4 teaspoon of the salt in a small pot over low heat, stirring until the sugar dissolves.
+4. Stir the hot rice into the sweet coconut milk, cover and let it sit for 15 minutes to soak it up.
+5. For the topping, whisk the rest of the coconut milk, the rest of the salt and the cornstarch in the small pot and simmer for 2 minutes, until slightly thick.
+6. Peel and slice the mangoes.
+7. Serve the rice with the mango slices, drizzle with the topping and sprinkle with the sesame seeds.`],
+['Thai iced tea','Drinks',`Thai Iced Tea
+Prep time: 5 minutes
+Cook time: 40 minutes
+Serves: 4
+
+Ingredients:
+4 cups water
+1/2 cup Thai tea leaves
+1/2 cup sugar
+1/2 cup sweetened condensed milk
+1/2 cup evaporated milk
+Ice, for serving
+
+Instructions:
+1. Bring the water to a boil in a medium pot.
+2. Turn off the heat, add the tea leaves and let them steep for 5 minutes.
+3. Strain the tea into a heatproof pitcher and stir in the sugar and condensed milk until dissolved.
+4. Let it cool to room temperature, about 30 minutes.
+5. Fill 4 tall glasses with ice and pour in the tea, leaving a little room at the top.
+6. Top each glass with 2 tablespoons of the evaporated milk and serve.`],
+['Mango lassi','Drinks',`Mango Lassi
+Prep time: 5 minutes
+Cook time: 0 minutes
+Serves: 2
+
+Ingredients:
+1 cup chopped ripe mango
+1 cup plain yogurt
+1/2 cup milk
+2 tablespoons honey
+1/4 teaspoon ground cardamom
+4 ice cubes
+
+Instructions:
+1. Put the mango, yogurt, milk, honey and cardamom in a blender.
+2. Blend for 1 minute, until smooth.
+3. Add the ice cubes and blend for 30 seconds more.
+4. Pour into 2 glasses and serve cold.`],
+['Chana masala','Dinner',`Chana Masala
+Prep time: 10 minutes
+Cook time: 30 minutes
+Serves: 4
+
+Ingredients:
+2 tablespoons vegetable oil
+1 large onion, finely chopped
+3 garlic cloves, minced
+1 tablespoon grated fresh ginger
+1 teaspoon ground cumin
+1 teaspoon ground coriander
+1 teaspoon garam masala
+1/2 teaspoon ground turmeric
+1/4 teaspoon cayenne pepper
+1 1/2 cups crushed tomatoes
+3 cups cooked chickpeas, drained
+1/2 cup water
+1 teaspoon salt
+1 tablespoon lemon juice
+2 tablespoons chopped fresh cilantro
+
+Instructions:
+1. Heat the oil in a large pot over medium heat.
+2. Cook the onion for 8 to 10 minutes, stirring often, until golden.
+3. Add the garlic and ginger and cook for 1 minute.
+4. Stir in the cumin, coriander, garam masala, turmeric and cayenne and cook for 30 seconds, until fragrant.
+5. Add the tomatoes and cook for 5 minutes, until slightly thick.
+6. Add the chickpeas, water and salt, then simmer for 15 minutes, stirring now and then.
+7. Stir in the lemon juice, sprinkle with the cilantro and serve with rice or naan.`],
+['Congee','Breakfast',`Simple Congee
+Prep time: 5 minutes
+Cook time: 1 hour 35 minutes
+Serves: 4
+
+Ingredients:
+1 cup jasmine rice
+10 cups water
+1 tablespoon grated fresh ginger
+1 teaspoon salt
+2 green onions, sliced
+1 tablespoon soy sauce
+1 teaspoon sesame oil
+
+Instructions:
+1. Rinse the rice in a strainer under cold water until the water runs clear.
+2. Put the rice, water and ginger in a large pot and bring to a boil over high heat.
+3. Reduce the heat to low, partly cover and simmer for 1 hour 30 minutes, stirring every 15 minutes, until thick and creamy.
+4. Stir in the salt.
+5. Ladle into bowls and top with the green onions, a drizzle of soy sauce and a few drops of sesame oil.`],
+['Rolled omelette','Breakfast',`Japanese Rolled Omelette
+Prep time: 5 minutes
+Cook time: 10 minutes
+Serves: 2
+
+Ingredients:
+4 eggs
+1 tablespoon sugar
+1 teaspoon soy sauce
+1 tablespoon water
+1 teaspoon vegetable oil
+
+Instructions:
+1. Whisk the eggs, sugar, soy sauce and water in a bowl until well combined.
+2. Heat a small nonstick skillet over medium-low heat and brush it with a little of the oil.
+3. Pour in a thin layer of egg, tilting the pan to cover the bottom.
+4. When the egg is almost set, roll it from the far side toward you with a spatula.
+5. Push the roll to the far side, brush the empty part of the pan with oil and pour in another thin layer, lifting the roll so egg flows underneath.
+6. When it’s almost set, roll it back toward you around the first roll. Repeat until all the egg is used.
+7. Let the omelette rest on a cutting board for 2 minutes, then slice and serve.`],
+['Grilled cheese','Lunch',`Grilled Cheese Sandwich
+Prep time: 5 minutes
+Cook time: 8 minutes
+Serves: 1
+
+Ingredients:
+2 slices sandwich bread
+2 slices cheddar cheese
+1 tablespoon butter, softened
+
+Instructions:
+1. Spread the butter on one side of each slice of bread.
+2. Place one slice, butter side down, in a skillet and top with the cheese and the second slice, butter side up.
+3. Cook over medium heat for 3 to 4 minutes, until golden underneath.
+4. Flip and cook for 3 minutes more, until golden and the cheese has melted.
+5. Cut in half and serve.`],
+['Blueberry muffins','Breakfast',`Blueberry Muffins
+Prep time: 15 minutes
+Cook time: 22 minutes
+Serves: 12
+
+Ingredients:
+2 cups all-purpose flour
+3/4 cup sugar
+2 teaspoons baking powder
+1/2 teaspoon salt
+1/2 cup butter, melted
+2 eggs
+3/4 cup milk
+1 teaspoon vanilla extract
+1 1/2 cups blueberries
+
+Instructions:
+1. Preheat the oven to 400°F and line a 12-cup muffin pan with paper liners.
+2. Whisk the flour, sugar, baking powder and salt in a large bowl.
+3. In another bowl, whisk the melted butter, eggs, milk and vanilla.
+4. Pour the wet ingredients into the dry ingredients and stir until just combined. The batter will be lumpy.
+5. Gently fold in the blueberries.
+6. Divide the batter among the muffin cups, filling each about three-quarters full.
+7. Bake for 20 to 22 minutes, until a toothpick inserted in the center comes out clean.
+8. Cool in the pan for 5 minutes, then move to a wire rack.`],
+['Apple crisp','Dessert',`Apple Crisp
+Prep time: 20 minutes
+Cook time: 45 minutes
+Serves: 6
+
+Ingredients:
+6 apples, peeled and sliced
+2 tablespoons sugar
+1 teaspoon ground cinnamon
+1 tablespoon lemon juice
+3/4 cup all-purpose flour
+3/4 cup rolled oats
+1/2 cup brown sugar
+1/4 teaspoon salt
+1/2 cup cold butter, cubed
+
+Instructions:
+1. Preheat the oven to 350°F and grease an 8-inch square baking dish.
+2. Toss the apples with the sugar, cinnamon and lemon juice in a large bowl and spread them in the dish.
+3. Mix the flour, oats, brown sugar and salt in another bowl.
+4. Rub the butter into the flour mixture with your fingers until it looks like coarse crumbs.
+5. Sprinkle the topping evenly over the apples.
+6. Bake for 40 to 45 minutes, until the topping is golden and the apples are bubbling.
+7. Let it cool for 10 minutes before serving.`],
+['Hot chocolate','Drinks',`Hot Chocolate
+Prep time: 2 minutes
+Cook time: 6 minutes
+Serves: 2
+
+Ingredients:
+2 cups milk
+2 tablespoons cocoa powder
+2 tablespoons sugar
+A pinch of salt
+2 ounces dark chocolate, chopped
+1/4 teaspoon vanilla extract
+
+Instructions:
+1. Whisk the milk, cocoa powder, sugar and salt in a small pot over medium heat.
+2. Heat for 4 to 5 minutes, whisking often, until steaming. Don’t let it boil.
+3. Take the pot off the heat and stir in the chocolate until melted.
+4. Stir in the vanilla and pour into 2 mugs.`]];
+
+/* ==========================================================================
+   Settings: the three sliders and the preset buttons
+   ========================================================================== */
+
+// [key, label, hint, names for 0-19, 20-39, 40-59, 60-79, 80-100]
+const SLIDERS = [
+  ['a', 'Absurdity', 'How strange the measurements get',
+    ['Off', 'Mildly odd', 'Weird', 'Unhinged', 'Cosmic nonsense']],
+  ['r', 'Redundancy', 'Adds things, takes them away, wants them back',
+    ['Off', 'Second thoughts', 'Indecisive', 'Flip-flopping', 'Cannot commit']],
+  ['p', 'Precision', 'From vague guesses to far too many decimals',
+    ['Vague', 'Rough', 'Normal', 'Exacting', 'Unhinged decimals']],
+];
+// slider key -> property in the state object S
+const STATE_KEY = { a: 'a', r: 'rd', p: 'p' };
+const sliderLabel = (slider, value) => slider[3][Math.min(4, Math.floor(value / 20.01))];
+
+// [label, [absurdity, redundancy, precision]]
+const PRESETS = [
+  ['A little weird', [45, 30, 50]],
+  ['Very weird', [80, 60, 60]],
+  ['Total chaos', [100, 100, 100]],
+];
+
+const CATEGORIES = ['Breakfast', 'Lunch', 'Dinner', 'Snacks', 'Dessert', 'Drinks'];
+
+
+/* ==========================================================================
+   Reading amounts out of recipe text
+   ========================================================================== */
+
+// Units a recipe might use: [category, size in base unit, pattern].
+// Base units are mL (vol), g (mass), m (len) and s (time).
+const SOURCE_UNITS = [
+  ['vol', 236.6, 'cups?'], ['vol', 14.79, 'tablespoons?|tbsps?|tbs'], ['vol', 4.93, 'teaspoons?|tsps?'],
+  ['vol', 29.57, 'fluid ounces?|fl\\.? ?oz'], ['vol', 1, 'millilit(?:er|re)s?|ml'], ['vol', 1000, 'lit(?:er|re)s?|l'],
+  ['vol', 473, 'pints?'], ['vol', 946, 'quarts?|qts?'], ['vol', 3785, 'gallons?'],
+  ['vol', 0.36, 'pinch(?:es)?'], ['vol', 0.6, 'dash(?:es)?'],
+  ['mass', 1000, 'kilograms?|kg'], ['mass', 1, 'grams?|g'], ['mass', 28.35, 'ounces?|oz'],
+  ['mass', 453.6, 'pounds?|lbs?'], ['mass', 113, 'sticks?'],
+  ['len', 0.0254, 'inch(?:es)?'], ['len', 0.01, 'centimet(?:er|re)s?|cm'],
+  ['len', 0.001, 'millimet(?:er|re)s?|mm'], ['len', 0.3048, 'feet|foot|ft'],
+  ['time', 1, 'seconds?|secs?'], ['time', 60, 'minutes?|mins?'], ['time', 3600, 'hours?|hrs?'],
+];
+SOURCE_UNITS.forEach(u => u.push(new RegExp('^(?:' + u[2] + ')$', 'i')));
+const findUnit = word => SOURCE_UNITS.find(u => u[3].test(word));
+const UNITS = SOURCE_UNITS.map(u => u[2]).join('|');
+
+// A quantity: "1 1/2", "3/4", "½", "1.5", "2", "a" or "an"
+const Q = '(?:\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d*\\s?[½⅓⅔¼¾⅛⅜⅝⅞]|\\d*\\.\\d+|\\d+|\\ban?\\b)';
+// "2 cups", "9-11 minutes", "2 to 3 seconds" anywhere in a line
+const QTY = new RegExp(`(${Q})(?:\\s*(?:-|–|to)\\s*(${Q}))?\\s*(${UNITS})(?![a-zA-Z])`, 'gi');
+// "350°F", "180 degrees C", "375 F"
+const TEMP = /(\d+(?:\.\d+)?)\s*(?:°|º|degrees?\b)(?:\s*(fahrenheit|celsius|f|c)\b)?|\b(\d{3})\s?(F)\b/gi;
+// the amount at the start of an ingredient line, e.g. "1 (14.5 oz) can of "
+const LEAD = new RegExp(`^\\s*(${Q})(?:\\s*(?:-|–|to)\\s*${Q})?\\s*(?:(${UNITS})\\.?(?![a-zA-Z]))?\\s*(?:\\([^)]*\\)\\s*)?(?:of\\s+)?`, 'i');
+// a plain count with no unit, e.g. "3 eggs"
+const COUNT = new RegExp(`^(${Q})\\s+(?!(?:${UNITS})\\.?(?![a-zA-Z]))(?=[a-zA-Z])`, 'i');
+
+const FRACTION_CHARS = { '½': .5, '⅓': 1 / 3, '⅔': 2 / 3, '¼': .25, '¾': .75, '⅛': .125, '⅜': .375, '⅝': .625, '⅞': .875 };
+function parseNum(s) {
+  s = s.trim();
+  if (/^an?$/i.test(s)) return 1;
+  let m;
+  if ((m = s.match(/^(\d+)\s+(\d+)\/(\d+)$/))) return +m[1] + m[2] / m[3];
+  if ((m = s.match(/^(\d+)\/(\d+)$/))) return m[1] / m[2];
+  if ((m = s.match(/^(\d*)\s?([½⅓⅔¼¾⅛⅜⅝⅞])$/))) return (+m[1] || 0) + FRACTION_CHARS[m[2]];
+  return parseFloat(s);
+}
+// 1.5 -> "1 1/2", 0.25 -> "1/4"
+function toFraction(x) {
+  const whole = Math.floor(x + 1e-9), rest = x - whole;
+  for (const d of [2, 3, 4, 8, 16]) {
+    const n = Math.round(rest * d);
+    if (Math.abs(rest - n / d) < 1e-6)
+      return n == 0 ? String(whole) : n == d ? String(whole + 1) : (whole ? whole + ' ' : '') + n + '/' + d;
+  }
+  return String(+x.toFixed(2));
+}
+
+// singular forms: "berries" -> "berry", "tomatoes" -> "tomato", "eggs" -> "egg"
+const singularWord = w => /ies$/i.test(w) ? w.slice(0, -3) + 'y'
+  : /(ch|sh|x|ss|o)es$/i.test(w) ? w.slice(0, -2)
+  : /[^s]s$/i.test(w) ? w.slice(0, -1) : w;
+function singularName(name) {
+  const w = name.split(' ');
+  if (/[^s]s$/i.test(w[w.length - 1])) w[w.length - 1] = singularWord(w[w.length - 1]);
+  else if (w.length > 1 && /[^s]s$/i.test(w[0])) w[0] = singularWord(w[0]);
+  return w.join(' ');
+}
+const singularUnit = u => /^lbs$/i.test(u) ? 'lb'
+  : /(inch|pinch|dash)es$/i.test(u) ? u.slice(0, -2)
+  : /^(oz|fl\.? ?oz|g|kg|ml|l|tbs)$/i.test(u) ? u : singularWord(u);
+const isPlural = name => /[^s]s$/i.test(name) && !/(molasses|hummus|couscous|asparagus)$/i.test(name);
+const article = w => /^(US\b|uni|use|one|Eu)/i.test(w) ? 'a' : /^[aeiou]/i.test(w) ? 'an' : 'a';
+
+// Which steps use an ingredient? Match any meaningful word of its name (or a
+// common synonym). When unsure, extra steps land earlier, which is always safe.
+const STOP_WORDS = new Set(['and', 'with', 'for', 'fresh', 'large', 'small', 'medium', 'chopped', 'diced', 'sliced',
+  'minced', 'cooked', 'dried', 'ground', 'low', 'sodium', 'peeled', 'divided', 'optional', 'plus', 'more', 'extra',
+  'the', 'into', 'cut', 'cups', 'cup', 'whole', 'light', 'dark', 'packed', 'softened', 'melted', 'room',
+  'temperature', 'finely', 'roughly', 'shredded', 'grated', 'about']);
+const SYNONYMS = { broth: ['stock'], stock: ['broth'], scallion: ['green onion'], garbanzo: ['chickpea'],
+  chickpea: ['garbanzo'], cilantro: ['coriander'], confectioner: ['powdered sugar', 'icing sugar'],
+  shrimp: ['prawn'], zucchini: ['courgette'], eggplant: ['aubergine'] };
+function matchKeys(name) {
+  const all = (name.toLowerCase().match(/[a-z]+/g) || []).filter(w => w.length >= 3).map(singularWord);
+  let words = all.filter(w => !STOP_WORDS.has(w));
+  if (!words.length) words = all;
+  const keys = new Set();
+  words.forEach(w => { keys.add(w.slice(0, 6)); (SYNONYMS[w] || []).forEach(s => keys.add(s)); });
+  return [...keys];
+}
+const stepUses = (stepText, keys) => { const t = stepText.toLowerCase(); return keys.some(k => t.includes(k)); };
+
+
+/* ==========================================================================
+   Silly units. Every one has a single official or standard value you can
+   look up. [singular, plural, size in base unit, tier 1 (mild) to 3 (cosmic)]
+   ========================================================================== */
+
+const ABSURD_UNITS = {
+  vol: [
+    ['US fluid dram', 'US fluid drams', 3.6967, 1], ['Rubik’s Cube (by volume)', 'Rubik’s Cubes (by volume)', 185.193, 1],
+    ['standard 12 fl oz soda can', 'standard 12 fl oz soda cans', 354.882, 1], ['standard wine bottle', 'standard wine bottles', 750, 1],
+    ['2-liter soda bottle', '2-liter soda bottles', 2000, 1],
+    ['metric drop', 'metric drops', 0.05, 2], ['US minim', 'US minims', 0.061612, 2], ['oil barrel', 'oil barrels', 158987.3, 2],
+    ['US peck', 'US pecks', 8809.768, 1], ['imperial gallon', 'imperial gallons', 4546.09, 1], ['US gill', 'US gills', 118.29412, 1],
+    ['cubic foot', 'cubic feet', 28316.85, 2], ['US bushel', 'US bushels', 35239.07, 2],
+    ['imperial beer firkin', 'imperial beer firkins', 40914.81, 2], ['cord of firewood', 'cords of firewood', 3624556, 2],
+    ['55-gallon drum', '55-gallon drums', 208197.6, 2], ['US wine hogshead', 'US wine hogsheads', 238480.9, 2],
+    ['acre-foot', 'acre-feet', 1.2334818e9, 2], ['Olympic swimming pool', 'Olympic swimming pools', 2.5e9, 2],
+    ['Empire State Building (by volume)', 'Empire State Buildings (by volume)', 1.0477e12, 3], ['cubic mile', 'cubic miles', 4.168e15, 3],
+    ['Lake Tahoe', 'Lake Tahoes', 1.507e17, 3], ['Lake Superior', 'Lake Superiors', 1.21e19, 3],
+    ['Earth’s worth of ocean', 'Earths’ worth of ocean', 1.335e24, 3], ['Moon (by volume)', 'Moons (by volume)', 2.1968e25, 3],
+    ['Earth (by volume)', 'Earths (by volume)', 1.08321e27, 3], ['Jupiter (by volume)', 'Jupiters (by volume)', 1.43128e30, 3],
+    ['Sun (by volume)', 'Suns (by volume)', 1.412e33, 3]],
+  mass: [
+    ['US dollar bill', 'US dollar bills', 1, 1], ['US penny', 'US pennies', 2.5, 1], ['US nickel', 'US nickels', 5, 1],
+    ['US quarter', 'US quarters', 5.67, 1], ['troy ounce', 'troy ounces', 31.1034768, 1],
+    ['US dime', 'US dimes', 2.268, 1], ['US half-dollar coin', 'US half-dollar coins', 11.34, 1],
+    ['regulation table tennis ball', 'regulation table tennis balls', 2.7, 1], ['pennyweight', 'pennyweights', 1.55517384, 1],
+    ['dram (avoirdupois)', 'drams (avoirdupois)', 1.7718452, 1], ['US hundredweight', 'US hundredweights', 45359.237, 2],
+    ['long ton', 'long tons', 1016046.9, 2], ['grain (the unit)', 'grains (the unit)', 0.06479891, 2], ['carat', 'carats', 0.2, 2],
+    ['stone (the unit)', 'stone (the unit)', 6350.29318, 2], ['slug (the unit)', 'slugs (the unit)', 14593.903, 2],
+    ['short ton', 'short tons', 907184.74, 2],
+    ['neutron', 'neutrons', 1.67493e-24, 3], ['Planck mass', 'Planck masses', 2.176434e-5, 3], ['proton', 'protons', 1.67262e-24, 3],
+    ['electron', 'electrons', 9.10938e-28, 3], ['Earth’s atmosphere', 'Earth’s atmospheres', 5.15e21, 3], ['Moon', 'Moons', 7.342e25, 3],
+    ['Earth', 'Earths', 5.972e27, 3], ['Jupiter', 'Jupiters', 1.898e30, 3], ['Sun', 'Suns', 1.989e33, 3]],
+  len: [
+    ['US penny (diameter)', 'US pennies (diameter)', 0.01905, 1], ['US quarter (diameter)', 'US quarters (diameter)', 0.02426, 1],
+    ['regulation golf ball (diameter)', 'regulation golf balls (diameter)', 0.04267, 1],
+    ['credit card (long side)', 'credit cards (long side)', 0.0856, 1], ['US dollar bill (long side)', 'US dollar bills (long side)', 0.156, 1],
+    ['sheet of A4 paper (long side)', 'sheets of A4 paper (long side)', 0.297, 1],
+    ['hand (the horse-height unit)', 'hands (the horse-height unit)', 0.1016, 1], ['smoot', 'smoots', 1.7018, 1],
+    ['rod (the unit)', 'rods (the unit)', 5.0292, 2], ['bowling lane (foul line to head pin)', 'bowling lanes (foul line to head pin)', 18.288, 2],
+    ['cricket pitch', 'cricket pitches', 20.12, 2], ['Golden Gate Bridge main span', 'Golden Gate Bridge main spans', 1280, 2],
+    ['nautical mile', 'nautical miles', 1852, 2], ['fathom', 'fathoms', 1.8288, 2], ['chain (the unit)', 'chains (the unit)', 20.1168, 2],
+    ['tennis court (length)', 'tennis courts (length)', 23.77, 2], ['NBA court (length)', 'NBA courts (length)', 28.65, 2],
+    ['Olympic pool (length)', 'Olympic pools (length)', 50, 2],
+    ['football field (goal line to goal line)', 'football fields (goal line to goal line)', 91.44, 2], ['furlong', 'furlongs', 201.168, 2],
+    ['Earth’s equatorial radius', 'Earth’s equatorial radii', 6378137, 3], ['diameter of the Sun', 'diameters of the Sun', 1.3927e9, 3],
+    ['Mount Everest (height)', 'Mount Everests (height)', 8848.86, 3], ['marathon', 'marathons', 42195, 3],
+    ['trip around Earth’s equator', 'trips around Earth’s equator', 40075017, 3],
+    ['average Earth-to-Moon distance', 'average Earth-to-Moon distances', 3.844e8, 3],
+    ['astronomical unit', 'astronomical units', 1.495978707e11, 3], ['light-year', 'light-years', 9.4607e15, 3],
+    ['parsec', 'parsecs', 3.0857e16, 3], ['angstrom', 'angstroms', 1e-10, 3], ['Bohr radius', 'Bohr radii', 5.29177e-11, 3],
+    ['Planck length', 'Planck lengths', 1.616255e-35, 3]],
+  time: [
+    ['MLB pitch clock (bases empty)', 'MLB pitch clocks (bases empty)', 15, 1], ['moment (the medieval unit)', 'moments (the medieval unit)', 90, 1],
+    ['pro boxing round', 'pro boxing rounds', 180, 1], ['NBA quarter', 'NBA quarters', 720, 1], ['NFL quarter', 'NFL quarters', 900, 1],
+    ['microcentury', 'microcenturies', 3155.76, 1], ['Usain Bolt’s 100 m world record', 'Usain Bolt’s 100 m world records', 9.58, 1],
+    ['NBA shot clock', 'NBA shot clocks', 24, 1], ['NFL play clock', 'NFL play clocks', 40, 1],
+    ['time for sunlight to reach Earth', 'times for sunlight to reach Earth', 499, 1], ['NHL period', 'NHL periods', 1200, 1],
+    ['regulation NBA game', 'regulation NBA games', 2880, 1], ['regulation soccer match', 'regulation soccer matches', 5400, 1],
+    ['day on Jupiter', 'days on Jupiter', 35730, 2], ['shake (the unit)', 'shakes (the unit)', 1e-8, 2],
+    ['sidereal day', 'sidereal days', 86164.0905, 2], ['Mars sol', 'Mars sols', 88775.244, 2],
+    ['Apollo 11 mission', 'Apollo 11 missions', 703115, 2], ['fortnight', 'fortnights', 1209600, 2],
+    ['synodic month', 'synodic months', 2551442.8, 2], ['leap year', 'leap years', 31622400, 2],
+    ['Jupiter year', 'Jupiter years', 3.7435e8, 3], ['Saturn year', 'Saturn years', 9.2925e8, 3],
+    ['half-life of plutonium-239', 'half-lives of plutonium-239', 7.6085e11, 3], ['day on Venus', 'days on Venus', 2.09968e7, 3],
+    ['Mars year', 'Mars years', 5.93551e7, 3], ['Neptune year', 'Neptune years', 5.2004e9, 3], ['Pluto year', 'Pluto years', 7.8244e9, 3],
+    ['half-life of carbon-14', 'half-lives of carbon-14', 1.8083e11, 3], ['half-life of uranium-238', 'half-lives of uranium-238', 1.41e17, 3],
+    ['age of the Earth', 'ages of the Earth', 1.4327e17, 3], ['age of the universe', 'ages of the universe', 4.351e17, 3],
+    ['Planck time', 'Planck times', 5.391247e-44, 3]],
+  // temperatures are in kelvin and only have a singular name
+  temp: [
+    ['the triple point of water', '', 273.16, 1], ['the boiling point of ethanol', '', 351.39, 1],
+    ['the boiling point of water at sea level', '', 373.15, 1], ['the freezing point of water', '', 273.15, 1],
+    ['Earth’s hottest recorded temperature', '', 329.85, 1],
+    ['the melting point of aluminum', '', 933.47, 2], ['the melting point of gold', '', 1337.33, 2],
+    ['the freezing point of mercury', '', 234.32, 2], ['the boiling point of liquid oxygen', '', 90.19, 2],
+    ['the surface temperature of Venus', '', 737, 2], ['the melting point of lead', '', 600.61, 2],
+    ['the melting point of iron', '', 1811, 2], ['Earth’s coldest recorded temperature', '', 183.95, 2],
+    ['the boiling point of liquid nitrogen', '', 77.36, 2],
+    ['the surface temperature of the Sun', '', 5772, 3], ['the melting point of tungsten', '', 3695, 3],
+    ['the temperature of the cosmic microwave background', '', 2.7255, 3], ['the boiling point of liquid helium', '', 4.222, 3]],
+};
+
+// Fixed counts to multiply and divide by: [number, "the number of ..."]
+const COUNTS = [[2, 'moons orbiting Mars'], [3, 'hearts in an octopus'], [3, 'sides on a triangle'],
+  [4, 'chambers in a human heart'], [4, 'compartments in a cow’s stomach'], [5, 'Great Lakes'],
+  [6, 'faces on a standard die'], [8, 'legs on a spider'], [8, 'arms on an octopus'],
+  [8, 'planets in the solar system'], [9, 'innings in a baseball game'], [10, 'fingers on a pair of human hands'],
+  [11, 'players on one side of a soccer field'], [12, 'months in a year'], [13, 'donuts in a baker’s dozen'],
+  [18, 'holes on a golf course'], [20, 'baby teeth in a child’s mouth'], [24, 'hours in a day'],
+  [26, 'letters in the English alphabet'], [32, 'teeth in a full adult set'], [50, 'US states'],
+  [52, 'cards in a standard deck'], [60, 'seconds in a minute'], [64, 'squares on a chessboard'],
+  [88, 'keys on a standard piano'], [100, 'years in a century'], [118, 'elements on the periodic table'],
+  [206, 'bones in an adult human skeleton']];
+
+// Kitchen tools get a helpful explanation in the real steps
+const TOOL_NOTES = {
+  'baking sheet': 'baking sheet (a tiny metal runway for dough)',
+  'cutting board': 'cutting board (a wooden stage where vegetables meet their end)',
+  'bowl': 'bowl (a hollow hemisphere, the oldest technology in the kitchen)',
+  'skillet': 'skillet (a pan with ambitions)', 'pan': 'pan (a flat metal arena)',
+  'pot': 'pot (a bucket that went to culinary school)', 'oven': 'oven (a hot box, if you will)',
+  'stove': 'stove (fire, but domesticated)', 'fork': 'fork (a tiny trident)', 'spoon': 'spoon (a little shovel)',
+  'spatula': 'spatula (a flat hand for hot things)', 'knife': 'knife (a very committed flat rock)',
+  'fridge': 'fridge (the cold cupboard)', 'plate': 'plate (a bowl that gave up)',
+  'mixer': 'mixer (a whisk with a motor and an attitude)', 'counter': 'counter (the kitchen’s main stage)',
+};
+// "Dutch oven" and "toaster oven" are not the oven
+const NOT_OVEN = '(?<!dutch |toaster )';
+
+// Boiling gets its temperature spelled out: [pattern, kelvin, plain version]
+const HEAT_WORDS = [[/\ba boil\b/i, 373.15, 'water boils at 100°C at sea level'],
+  [/\bboiling\b/i, 373.15, 'water boils at 100°C at sea level']];
+
+
+/* ==========================================================================
+   Extra steps. None of them change the food.
+   ========================================================================== */
+
+// Indecisive routines for one ingredient. Each stage lists wordings to pick
+// from. "ends" are the stage counts a routine may stop at; every stopping
+// point leaves exactly the amount on the ingredient list.
+//   N: name   ONE: half the amount   THAT: "that sugar" / "those flakes"
+//   IT, WAS: it/them, was/were for THAT   NI: it/them for N
+//   P1, P2: first and second half when measuring in two parts
+const ROUTINES = {
+  undo: { ends: [3, 4], stages: [
+    o => [`Measure out the ${o.N}.`, `Measure out the ${o.N} and set it next to you.`, `Get the ${o.N} ready.`],
+    o => [`Take away ${o.ONE}.`, `Remove ${o.ONE}. You won’t be needing it.`, `On second thought, take out ${o.ONE}.`, `Hmm. Remove ${o.ONE}.`],
+    o => [`Actually, I did want ${o.THAT}. Put ${o.IT} back.`, `Wait, no. Put ${o.THAT} back.`,
+      `On reflection, ${o.THAT} ${o.WAS} fine. Return ${o.IT}.`, `Put ${o.THAT} back. ${o.IT == 'it' ? 'It' : 'They'} ${o.WAS} needed after all.`],
+    o => [`Leave the ${o.N} alone now. Final answer.`, `The ${o.N} ${o.NI == 'it' ? 'is' : 'are'} perfect now. Don’t touch ${o.NI}.`,
+      `That’s the right amount of ${o.N}. We’re done here.`]] },
+  aside: { ends: [1, 2, 4], stages: [
+    o => [`Set the ${o.N} aside.`, `Move the ${o.N} to the far end of the counter.`, `Put the ${o.N} somewhere out of the way.`],
+    o => [`Bring the ${o.N} back. You need ${o.NI} after all.`, `Slide the ${o.N} back within reach.`],
+    o => [`Move the ${o.N} away again.`, `Set the ${o.N} aside once more.`],
+    o => [`Bring the ${o.N} back. This is the last time, promise.`, `Okay, the ${o.N} can stay close now.`]] },
+  split: { ends: [2], stages: [
+    o => [`Measure out ${o.P1}.`, `Start with ${o.P1}.`, `Get out ${o.P1}. Just that much for now.`],
+    o => [`Now measure out ${o.P2}. That’s all of the ${o.N}.`, `Add ${o.P2} to the ${o.N} you measured earlier.`,
+      `Measure out ${o.P2}. Now you have all of ${o.NI}.`]] },
+  away: { ends: [2], stages: [
+    o => [`Put the ${o.N} away. We won’t need ${o.NI}.`, `Put the ${o.N} back where you got ${o.NI}.`,
+      `Return the ${o.N} to where ${o.NI == 'it' ? 'it lives' : 'they live'}.`],
+    o => [`Never mind, we needed ${o.NI}. Get the ${o.N} back out.`, `Actually, we do need the ${o.N}. Bring ${o.NI} back.`,
+      `Oh, wait. The ${o.N} ${o.NI == 'it' ? 'is' : 'are'} in this recipe. Go get ${o.NI}.`]] },
+};
+// at most this many ingredients per recipe get each routine
+const ROUTINE_LIMIT = { split: 3, undo: 1, aside: 1, away: 1 };
+
+// Small real kitchen jobs: [only if the recipe text matches this, step]
+const OVEN = new RegExp(NOT_OVEN + '\\boven\\b', 'i');
+const CHORES = [
+  [null, 'Wash your hands with soap for 20 seconds.'], [null, 'Clear 2 feet of counter space to work on.'],
+  [null, 'Lay a clean kitchen towel on the counter, 1 foot from your work area.'],
+  [null, 'Set out a small bowl for scraps and wrappers.'], [null, 'Wipe up any spills on the counter.'],
+  [null, 'Put the dirty spoons in the sink.'], [null, 'Fill the sink with 3 inches of warm, soapy water for the dishes.'],
+  [null, 'Tie back long hair and push your sleeves up 2 inches.'], [null, 'Read the next step all the way through before you start it.'],
+  [null, 'Rinse the measuring cups and dry them.'], [null, 'Line up the remaining ingredients in the order you’ll use them.'],
+  [null, 'Throw away any wrappers and peels on the counter.'], [null, 'Put away any ingredients you won’t need again.'],
+  [null, 'Set out a clean spoon for tasting.'], [null, 'Rinse the measuring spoons under the tap for 5 seconds.'],
+  [OVEN, 'Put an oven mitt within 2 feet of the oven.'], [OVEN, 'Set a trivet or folded towel on the counter, ready for the hot pan.'],
+  [OVEN, 'Slide the oven rack to the middle position before it gets hot.'],
+  [/\b(skillet|pan|pot|stove|saucepan)\b/i, 'Turn on the stove’s exhaust fan.'],
+  [/\b(skillet|pan|pot|saucepan)\b/i, 'Turn the pan’s handle inward so nobody bumps it.'],
+  [/\b(skillet|pan|pot|saucepan)\b/i, 'Put a spoon rest or small plate next to the stove.'],
+  [/\b(knife|chop|dice|mince|slice|cut)\b/i, 'Put a damp paper towel under the cutting board so it doesn’t slide.'],
+  [/\b(knife|chop|dice|mince|slice|cut)\b/i, 'Wash the knife and set it down with the blade facing away from you.'],
+  [/\b(blend|blender)\b/i, 'Make sure the lid is on tight before you blend anything.'],
+  [/\b(whisk|mixer|beat)\b/i, 'Rinse the whisk under the tap.'],
+  [/\bpasta|spaghetti|macaroni|noodles\b/i, 'Set a colander in the sink.'],
+  [/\b(serve|plate)\b/i, 'Set out the plates or bowls you’ll serve on.'],
+  [/\b(cool|rack)\b/i, 'Clear a spot for the dish to cool, 1 foot from the edge of the counter.']];
+// chores that make sense right before the end
+const FINALE_CHORE = /sink|wash your hands|rinse|clear a spot|counter space|wipe/i;
+
+// After an ingredient's last use it can be put back where it lives
+const FRIDGE = /\b(milk|buttermilk|butter|eggs?|cream|cheese|cheddar|parmesan|feta|yogurt|mayo|mayonnaise)\b/i;
+const PANTRY = /\b(flour|sugar|salt|baking soda|baking powder|vanilla|oil|cocoa|oats|rice|honey|cinnamon|pepper flakes|chocolate chips|syrup|vinegar|nutmeg|oregano)\b/i;
+
+// Fussy technique: a word or two about HOW, never how much or how long.
+// [verb, wordings]; it describes the step's last action verb only.
+const FUSS = [
+  ['whisk', ['briskly', 'with gusto', 'energetically', 'like you mean it']], ['stir', ['clockwise', 'thoughtfully', 'with intent', 'slowly and wisely']],
+  ['beat', ['with enthusiasm', 'rhythmically', 'with gusto', 'with feeling']], ['fold', ['tenderly', 'gently, as if it’s asleep', 'with care', 'lovingly']],
+  ['pour', ['confidently', 'without a drip', 'steadily', 'gracefully']], ['mash', ['with conviction', 'firmly', 'thoroughly', 'with feeling']],
+  ['bake', ['patiently', 'without peeking', 'hopefully', 'calmly']], ['preheat', ['politely', 'in advance, like a pro', 'with anticipation', 'calmly']],
+  ['knead', ['with feeling', 'rhythmically', 'firmly', 'with conviction']], ['crack', ['decisively', 'with confidence', 'cleanly', 'in one tap']],
+  ['transfer', ['carefully', 'like a pro', 'steadily', 'with both hands']], ['combine', ['politely', 'thoroughly', 'with care', 'evenly']],
+  ['cool', ['in peace', 'undisturbed', 'patiently', 'quietly']], ['spread', ['evenly', 'edge to edge', 'neatly', 'smoothly']],
+  ['drain', ['thoroughly', 'carefully', 'well', 'completely']], ['grease', ['thoroughly', 'every corner', 'evenly', 'with care']],
+  ['measure', ['carefully', 'precisely', 'at eye level', 'twice, to be sure']], ['scrape', ['thoroughly', 'cleanly', 'with care', 'completely']],
+  ['toss', ['gently', 'lightly', 'with flair', 'evenly']], ['roll', ['evenly', 'with steady pressure', 'calmly', 'neatly']],
+  ['heat', ['patiently', 'attentively', 'steadily', 'carefully']], ['simmer', ['gently', 'patiently', 'calmly', 'quietly']],
+  ['dice', ['evenly', 'neatly', 'precisely', 'carefully']], ['chop', ['rhythmically', 'neatly', 'evenly', 'with focus']],
+  ['mince', ['finely', 'very finely', 'patiently', 'carefully']], ['mix', ['with purpose', 'thoroughly', 'evenly', 'with intent']],
+  ['place', ['gently', 'neatly', 'with care', 'precisely']], ['sprinkle', ['evenly', 'lightly', 'with flair', 'artfully']],
+  ['cook', ['attentively', 'without wandering off', 'patiently', 'carefully']], ['flip', ['confidently', 'in one go', 'with flair', 'decisively']],
+  ['serve', ['proudly', 'with flair', 'graciously', 'with a smile']], ['season', ['thoughtfully', 'with confidence', 'evenly', 'with flair']],
+  ['drizzle', ['lightly', 'artfully', 'evenly', 'with flair']], ['blend', ['confidently', 'thoroughly', 'with purpose', 'steadily']],
+  ['dip', ['briefly', 'gracefully', 'evenly', 'with care']], ['scatter', ['artfully', 'evenly', 'casually', 'with flair']],
+].map(([verb, words]) => [verb, new RegExp('(?:^|\\b(?:and|then|to|let(?: it)?)\\s+|[,;:]\\s*)(' + verb + ')\\b', 'ig'), words]);
+// if one of these actions comes after the fussed verb, the flourish would describe the wrong thing
+const FUSS_BLOCKERS = /(?:^|\b(?:and|then|to|let(?: it)?)\s+|[,;:]\s*)(?:rest|set|leave|wait|add|cover|chill|refrigerate|freeze|top|garnish|remove|soak|marinate|reserve|discard|repeat|enjoy|squeeze|slice|cut|peel|halve|break|shape|arrange|line|brush|melt|boil|fry|saut[eé]|grill|roast|steam|pur[eé]e|strain|sift|cream|whip|rise|stand|sit|bring|reduce|return|turn|divide|form|press|zest|juice|grate|shred|brown|sear|bake|broil|microwave)\b/ig;
+
+
+/* ==========================================================================
+   Normal blog text around the recipe
+   ========================================================================== */
+
+// one note is picked per recipe, and it changes with Reshuffle
+const NOTES = ['Pretty easy recipe. I made it the first time on a rainy Sunday, and it’s been on repeat ever since.',
+  'I made this when my sister came to visit, and she asked for the recipe before she’d finished her plate.',
+  'This one’s a regular at our house. My kids call it “the good one.”',
+  'Honestly, I almost didn’t post this because it’s so simple. But simple is kind of the point.',
+  'I’ve tested this more times than I’d like to admit. This version is the keeper.',
+  'My grandma made something like this, and mine still isn’t quite as good as hers. This is close, though.',
+  'I took this to a potluck once and came home with an empty dish and three people asking for the recipe.',
+  'If you make it, let me know how it turns out! I read every comment.',
+  'I usually make a double batch. It disappears fast.',
+  'This was the first thing I ever learned to make on my own, so it has a special place in my heart.',
+  'My partner says this is the reason they married me. I’m choosing to believe them.',
+  'Don’t skip reading the steps all the way through first. Trust me on this one.',
+  'I came up with this version after a few not-so-great attempts. You get to skip straight to the good one.',
+  'Made it last week for friends, and nobody talked for the first five minutes. That’s how you know.',
+  'I first tried something like this on a trip years ago and have been chasing that flavor ever since.',
+  'My neighbor asked for this recipe three times, so here it finally is.',
+  'Every time I make this, the whole house smells amazing for the rest of the day.',
+  'I like to put on music while I make this. It turns a normal evening into a little event.',
+  'This is my go-to when I want something comforting without a lot of fuss.',
+  'My dad still claims his version is better. It isn’t, but please don’t tell him.',
+  'The first time I made this, I accidentally doubled everything. No regrets.',
+  'I make this most weekends. At this point it’s basically a tradition.',
+  'A few readers have told me this became a family favorite, which honestly makes my whole day.',
+  'Take your time with it. Some of the best cooking happens when you’re not rushing.',
+  'This recipe got me through a very busy month. Quick, reliable and always good.',
+  'My college roommate taught me a version of this, and I’ve been tweaking it ever since.',
+  'Simple ingredients, big payoff. That’s my favorite kind of recipe.',
+  'I always end up making this when friends drop by without warning.',
+  'If you have kids, this is a fun one to make together.',
+  'I wrote this one down on an index card years ago, and the card is now covered in splatters.'];
+
+const introLines = (title, total) => [
+  `${isPlural(title) ? `These ${title} are a recipe` : `This ${title} is one of those recipes`} I come back to again and again.`,
+  `It takes about ${total} from start to finish, and most of that is hands-off.`,
+  `The ingredients are simple, and you probably have most of them already.`,
+  `I’ve made it for busy weeknights and for slow weekends, and it works for both.`,
+  `Read the instructions all the way through before you start. Trust me on this one.`,
+  `The steps can be a little particular, but follow them and it turns out great every time.`];
+
+
+/* ==========================================================================
+   Blog extras: the life story before the recipe, the rating and the comments.
+   In the text, {title} is the recipe name ("fluffy pancakes"), {this} and {a}
+   add the right word in front ("these fluffy pancakes", "some fluffy pancakes"),
+   {ing} is one of its ingredients and {unit} / {units} a silly unit
+   ("a cord of firewood" / "cords of firewood").
+   ========================================================================== */
+
+const STORY_HEADINGS = ['Why you’ll love this recipe', 'A little backstory', 'Tips for success',
+  'What I learned along the way', 'Before we begin', 'The summer everything changed', 'Equipment you’ll need',
+  'A brief history of {this}', 'One more thing', 'Where it all started', 'My grandmother’s kitchen', 'The incident',
+  'Things nobody tells you', 'A short detour', 'Almost there', 'The year of the llama', 'In conclusion (not really)',
+  'Okay, one last story', 'Let’s talk about {ing}', 'A word about my neighbors', 'The farmers market years',
+  'Why I started this blog', 'A quick update on my life', 'Serving suggestions', 'The great kitchen renovation',
+  'What happened at the county fair', 'An unrelated thought', 'Some reader mail', 'The part where I get emotional',
+  'Lessons from a corn maze', 'My first kitchen', 'Back to the recipe (briefly)', 'A note on patience',
+  'Things I’m grateful for', 'Seriously, almost there'];
+
+// Life-story paragraphs in three levels: normal food blog, rambling, completely unhinged.
+// When the life story is on, every paragraph is used once, each level in a shuffled
+// order, so the story starts like a normal blog and gets stranger the further you scroll.
+const STORY = [
+  ['Before we get to the recipe, let me tell you how this one came about. It’s a bit of a story, but I promise it’s worth it.',
+    'I first made {this} on a gray afternoon when I had nothing planned and a little too much {ing} in the kitchen. I didn’t expect much. Three bites in, I was already planning the next batch.',
+    'The secret, if there is one, is patience. Don’t rush the steps, don’t skip ahead, and buy the best {ing} you can find. It really does make a difference.',
+    'I’ve tested this recipe more times than I can count, tweaking a little here and there until it was just right. My family has eaten so many test batches that they now rate them out of ten without being asked.',
+    'You don’t need any fancy equipment for this one. A good bowl, a decent pan and a little curiosity will do. If you have a kitchen scale, great. If not, don’t worry about it.',
+    'This is the kind of recipe that makes a regular Tuesday feel a little bit special. It’s cozy, it’s simple and it’s the first thing people ask me to make when they come over.',
+    'I know you’re here for the recipe, so I’ll keep this short. (I will not keep this short.)',
+    'Every ingredient here is doing an important job, but if I had to pick a favorite, it would be the {ing}. It’s the quiet hero of the whole thing.',
+    'A quick note before we start: read the whole recipe through once before you begin. I know, I know. But it really helps, and the steps can be a little particular.',
+    'If you’re new to cooking, this is a great place to start. Nothing here is difficult. It just asks you to pay attention, which, to be fair, is also true of most relationships.',
+    'People always ask whether they can double this recipe. You can! Just use a bigger pan and give it a little extra time. Halving it works too, though I don’t know why you’d want less {title}.',
+    'I like to make {this} on Sunday afternoons with music on and a cup of coffee going cold on the counter. There’s something about it that slows the whole day down, in a good way.',
+    'This recipe has been on my blog for a few years now, and I’ve updated it a few times based on your comments. Thank you to everyone who wrote in. Yes, even you, Gary.',
+    'My kids call this “the good {title}”, which I’m choosing to take as a compliment to me and not an insult to everyone else.',
+    'I get a lot of emails asking how I come up with recipes. Honestly, most of them start with me standing in front of an open fridge, sighing. This one started exactly like that.',
+    'The first time I served this to guests, nobody said anything for a full minute. I thought something had gone wrong. It turned out they were just busy eating.',
+    'One of my goals with this blog has always been to share recipes that actually work in a real kitchen, with real people, on a real weeknight. This one checks every box.',
+    'I’ll be honest: the first version of this recipe was not good. The second was better. The ninth one is what you see here, and I’m very proud of it.',
+    'If you only make one thing from my blog this month, make it this. And then come back and tell me about it in the comments. I read every single one.',
+    'My husband, who claims he “doesn’t really like {ing}”, had three helpings of this the first time I made it. I have not let him forget it.'],
+  ['It was the summer I decided to learn the accordion. I didn’t learn the accordion, but I did learn this recipe, and honestly I think the neighbors are happier with how it turned out.',
+    'My aunt Maureen, who is not technically my aunt, always said a kitchen without {ing} is just a room. She also said that about a kitchen without a radio, so take that how you will.',
+    'I bought my first mixing bowl at a yard sale from a man who would only accept payment in quarters. I didn’t have any quarters. We worked something out. I still think about him.',
+    'Some people say you should never trust a recipe with a backstory. Those people have never met my neighbor’s cat, Admiral Biscuit, who has watched me make this through the window more than forty times.',
+    'People often ask me where I find the time to cook. The answer is that I don’t answer emails. If you have emailed me in the last three years, I’m sorry, and also, this is why.',
+    'There was a brief period, around the time I took up competitive birdwatching, when I made this every single day. I placed fourth in the regional finals. The judges said my binocular technique was “a lot”.',
+    'I once tried to explain this recipe to a taxi driver. By the end of the ride, he was crying. Good tears, I think. He didn’t charge me, which I took as a review.',
+    'My therapist says I talk about {ing} too much. I say my therapist hasn’t tried {this}. We are at an impasse, and also I am paying for this impasse.',
+    'Fun fact: my first apartment had a kitchen so small that I had to open the oven door from the hallway. I made this recipe there anyway, mostly sideways.',
+    'My grandmother never wrote anything down. When I asked her for this recipe, she said “you just know”. I did not just know. It took me eleven years and a spreadsheet.',
+    'I went through a phase where I only cooked with wooden spoons, because I read that metal spoons make food “nervous”. I don’t believe that anymore. Mostly.',
+    'In college, I made this for a potluck and accidentally used a tablespoon instead of a teaspoon of everything. People still loved it. One guy proposed. I said no, but I kept the recipe.',
+    'I have a friend named Doug who claims he invented {title}. He did not. But I let him believe it, because Doug has had a hard year and also owns a boat.',
+    'Every time I make {this}, my smoke alarm goes off, even when nothing is burning. I think it’s just excited. I’ve started calling it my sous-chef.',
+    'There’s a farmers market near me where a woman sells {ing} out of the back of a vintage ice cream truck. She plays the ice cream song the whole time. It’s confusing for everyone, especially the children.',
+    'Last spring I tried to grow my own {ing} on the balcony. A pigeon moved in instead. His name is Kevin now. He doesn’t pay rent, but he’s a good listener.',
+    'We renovated our kitchen two years ago. It was supposed to take six weeks. It took eleven months. For most of that time, I cooked on a camping stove in the garage, next to the lawnmower, which I began to think of as a coworker.',
+    'My neighbor Phyllis has strong opinions about {ing}. She has shared them with me over the fence on fourteen separate occasions. I agree with about half of them. I have never told her which half.',
+    'When I was nine, I tried to make this for my parents’ anniversary. I used salt instead of sugar, and the dog ate most of it before anyone noticed. The dog was fine. My confidence took longer.',
+    'I keep a little notebook of every time I’ve made this recipe. There are 212 entries. Entry 87 just says “why”. I don’t remember what happened, and I think that’s for the best.',
+    'My book club stopped reading books about three years ago. Now we just meet and eat. Last month I brought {this}, and someone suggested we rename the club after it. The vote was close.',
+    'People sometimes ask whether I ever get tired of cooking. The honest answer is yes, every Thursday at about 5:45 pm. Then I make this and I feel better.',
+    'There’s a man at my gym who asks me for a recipe every single time he sees me. I have given him this one four times. He has not made it once. I respect his commitment to asking.',
+    'My sister and I have argued about the right way to make {title} for over twenty years. She is wrong. I love her very much, and she is wrong.',
+    'I was on a local morning TV show once to demonstrate this recipe. I had four minutes. I spent three of them trying to open a jar. The host was very kind about it. The jar was not.',
+    'I take a lot of photos for this blog, and you would not believe how many of them have my thumb in them. For this recipe alone, I deleted 340 thumb photos.',
+    'During a power outage a few winters ago, I made a version of this over candles and a fondue burner. It took four hours. It was the best thing I have ever eaten, possibly because it was four hours.',
+    'My mother-in-law tried this recipe and said it was “interesting”. In her language, that is the highest possible praise. I had it framed.',
+    'Every December, my whole family gets together and someone inevitably asks me to make this. I always say I’m too busy. Then I make it anyway. It’s become a tradition, the saying no part included.',
+    'My first job was at a diner where the cook, Sal, refused to let anyone else touch the grill. I watched him for two summers. I never learned his recipes, but I did learn how to stand in a hot kitchen for nine hours, which turned out to be the more useful skill.',
+    'I once entered a cooking competition at the library. There were three contestants. I came third. The winner made toast. It was very good toast, to be fair, and I have thought about it often.',
+    'My son went through a phase where he would only eat food that was beige. This recipe got me through that phase. Well, this recipe and a great deal of patience. Mostly patience.',
+    'Every kitchen has a drawer full of things nobody can identify. Mine has a metal tool with three prongs and a little wheel. I have asked everyone I know. Nobody knows what it is. I use it to stir {this} now, and it works great.',
+    'I grew up in a house where dinner was at exactly 6 pm, every single night, no exceptions. My father once walked in at 6:02 and we had started without him. He still brings it up.',
+    'I used to be very bad at cooking. I burned water once. Not boiled it dry. Burned it. My roommate still doesn’t believe me, and frankly neither do I.',
+    'I have a cookbook collection of about 400 books. My partner asked me last month if I had read all of them. I said yes. That was a lie. I have read about 30 of them and looked at the pictures in the rest.',
+    'When we moved into our current house, the previous owners left a note on the fridge that just said “good luck with the oven”. We didn’t understand it for about a week. Then we understood it.',
+    'My friend Tasha thinks recipes are “suggestions”. She once made this with oat milk, no {ing} and a cup of maple syrup. She said it was great. I have chosen not to argue.',
+    'There’s a little bakery down the street that I walk past every morning. I have never been inside. I’m worried that if I go in, I’ll find out they make this better than I do, and I’m not ready for that.',
+    'I have a strict rule about music while I cook: nothing slower than 100 beats per minute. Slow songs make me sad, and a sad cook is a slow cook. This recipe goes best with 80s pop.',
+    'A reader once sent me a handwritten letter about this recipe. It was four pages long. Three of those pages were about her cat. I wrote back. We are pen pals now. The cat’s name is Lord Fluffington.',
+    'I tried meal prepping once. I made five servings of this on a Sunday. By Sunday night, they were all gone. I don’t think I understand meal prepping.',
+    'My family has a group chat that is entirely photos of food. No words, just food. When I posted this recipe, my brother replied with a single thumbs-up. In our family, that’s basically a standing ovation.',
+    'There is a specific spoon in my kitchen that I use only for this recipe. It isn’t special. It’s just a spoon. But if anyone else uses it, I notice, and I say something, and then everyone sighs.',
+    'If you are reading this on your phone in the grocery store, hello! Please also buy {ing}. And maybe some flowers for yourself. You deserve them.'],
+  ['Which brings me to the time I got lost in a corn maze for most of a Tuesday. I had {a} with me. It saved my life. The maze staff gave me a certificate and asked me never to come back.',
+    'I won’t go into the full story of the canoe, but I will say this: we were never allowed back at that lake, and the ducks still remember me.',
+    'By the time I finished my second novel (unpublished, 1,200 pages, entirely about {ing}), I knew this recipe was ready. The novel was not. My editor called it “a lot of {ing}”.',
+    'Anyway, that’s how I ended up briefly owning a llama. Her name was Gertrude, and she did not care for {title}. She did, however, care for my shoes, which she ate.',
+    'If you’ve read this far, I want you to know that I respect you deeply. Also, we’re about a third of the way through.',
+    'I measured my old apartment once. It was exactly 9 {units} wide. I don’t know why I’m telling you this. My landlord didn’t want to know either.',
+    'At this point, you may be wondering whether there is a recipe at all. There is. I can see it from here. It’s waving.',
+    'Some say I should have stopped writing several paragraphs ago. Those people are correct, and yet here we both are.',
+    'The {ing} and I have been through a lot together. Two moves, one flood and a very confusing wedding, which was not mine, and which I was not invited to.',
+    'I have now been writing this introduction for longer than it takes to make the recipe. Possibly longer than {unit}.',
+    'In 2019, I was briefly the mayor of a very small town for about four hours, due to a paperwork error. My one act in office was to declare {title} the official town food. It still is, technically.',
+    'My dentist recently asked if I was “still doing the blog”. I told him about this recipe for forty minutes while he had his hands in my mouth. He said “mm-hmm” a lot. I think he’s a fan.',
+    'There is a version of this story where I win the county fair. This is not that version. In this version, a goat gets into the judges’ tent, and everyone involved signs an agreement not to discuss it.',
+    'I once dreamed that {title} could talk. It told me to use more {ing} and to call my mother. I did both. My mother asked why I was calling. I told her the {title} said to. She hung up.',
+    'Gertrude, if you’re reading this: I’m sorry about the shoes. I know they were mine, but I feel like I made you eat them somehow.',
+    'You’ve scrolled a long way. Your thumb is probably tired. Take a moment. Stretch. Drink some water. The recipe isn’t going anywhere. Neither am I, apparently.',
+    'I tried to write this introduction in a haiku once. It came out as follows. “Here is the recipe. / Not yet. First, about the llama. / Okay, scroll some more.”',
+    'Kevin the pigeon has started bringing friends. There are now six pigeons on my balcony. They watch me cook. I have begun to explain each step out loud to them. One of them, Linda, seems to really get it.',
+    'At one point I tried to get this recipe tattooed on my arm. The artist talked me down to just the word “{ing}”. It’s on my left shoulder. My mother does not know.',
+    'Some of you have asked why the recipe is all the way down at the bottom. The truth is, I put it there to protect it. From what? I’m not ready to talk about that yet.',
+    'I recently learned that there are people who skip straight to the recipe. I have decided not to take this personally. I have also decided to add four more paragraphs.',
+    'Doug read an early draft of this post and asked me to “clarify the boat situation”. There is no boat situation. Doug, if you’re reading this, there is no boat situation.',
+    'Fun fact: if you laid all the {title} I have ever made end to end, it would stretch roughly {units}. I haven’t checked. I don’t plan to. Please don’t check either.',
+    'A psychic once told me I would “find great success with {ing}”. I asked her if she meant this recipe. She said she couldn’t say for sure, then charged me sixty dollars. I think she meant this recipe.',
+    'I would like to take a moment to thank everyone who made this blog possible: my family, my readers, Admiral Biscuit, and the man with the quarters. You know what you did.',
+    'This is the last paragraph. I promise. (It is not the last paragraph.)',
+    'Phyllis has read this post. She would like everyone to know that she was right about the {ing}. I would like everyone to know that we are no longer speaking over the fence. We now speak through a hole in the fence.',
+    'I once made this recipe in a hot air balloon. Well, I prepped it in a hot air balloon. Most of the {ing} went over the side somewhere above a soybean field. If you found it, it’s yours now.',
+    'Okay. Deep breath. Here it comes. Not quite yet. Now. No. Okay, now. Really. Keep scrolling.',
+    'Admiral Biscuit, the cat next door, has now started sitting on my windowsill every time I preheat the oven. I don’t know how he knows. I have started leaving him a small plate. Of water. Cats can’t have {ing}. I checked.',
+    'The hot air balloon pilot has asked me to stop mentioning him on this blog. I will respect his wishes. But I want everyone to know that he was there, and that he saw the {ing} go over the side, and that he laughed.',
+    'I have started calling this recipe “the big one”. Nobody else calls it that. When I say “I’m making the big one tonight”, my family looks at each other in a way I don’t love.',
+    'A local radio station once read this recipe on air as part of a segment called “What’s Cooking?”. They got through the introduction and then ran out of time. That was the whole segment. Listeners called in to complain. I consider it my greatest triumph.',
+    'I asked an AI to summarize this blog post once. It said “a person makes {title} and talks about a llama.” That is, honestly, a fair summary. I’m keeping all of the paragraphs anyway.',
+    'My smoke alarm sous-chef has been promoted. It now goes off during the introduction, before I have even started cooking. I believe it is trying to tell me something. I believe it is trying to tell me to get to the recipe.',
+    'I have been told by three separate people that this introduction is “too long”. I have printed it out. It is 14 pages. I keep a copy in my glove box in case anyone wants to see it. Nobody has asked.',
+    'Gertrude sent a postcard. Well, the farm sent a postcard with a picture of Gertrude on it. She looks happy. She is wearing a shoe. It is not one of my shoes. I have decided this means she has moved on, and so should I.',
+    'There was a period of about three weeks when I was convinced that {ing} was following me. It was in every store, every restaurant, every friend’s kitchen. It turned out that it was just a very popular ingredient. But it felt personal.',
+    'At my cousin’s wedding, the DJ played the chicken dance, and I somehow ended up explaining this entire recipe to the bride while doing it. She has not spoken to me since, but she did make the recipe, so I think we’re even.',
+    'If you’ve read all the way here, I would like to offer you a small gift: nothing. I have nothing for you. But I want you to know that I see you, and I appreciate your commitment, and the recipe is very close now.',
+    'My accountant asked me what percentage of my income comes from this recipe. I said none. He asked why I spend so much time on it, then. I didn’t have an answer. We sat in silence for a while. It was a good silence.',
+    'Doug has bought a second boat. He named it after this recipe. It’s called “{title}”. It is a small, slightly leaky boat. I have chosen to take it as a compliment.',
+    'Thank you for reading all of this. Truly. If you’ve made it here, you are now technically part of the family. Family dinners are on Sundays. Bring {ing}.']];
+
+// The ingredient notes ("What you’ll need"): one of these for each ingredient.
+const ING_NOTES = [
+  'Nothing fancy needed here. Whatever {x} you already have will work just fine.',
+  'This is where a lot of the flavor comes from, so use the best {x} you can find.',
+  'If you can, get your {x} from a shop you trust. If not, the regular grocery store is fine. I won’t tell.',
+  'Check the date on your {x} before you start. It matters more than you’d think.',
+  'I’ve tried a few different brands of {x}, and honestly, they all work. Use what you like.',
+  'Don’t skip the {x}! It seems small, but you’ll notice if it’s missing.',
+  'You probably already have {x} at home. If not, add it to the list.',
+  'My grandmother swore by {x}, and she was right about most things.',
+  'This one is pretty self-explanatory. It’s {x}. You’ve got this.',
+  'I always buy a little more {x} than I need, just in case. It has saved me more than once.',
+  'Measure this one carefully. Too much or too little really does change the result.',
+  'I know it’s tempting to swap the {x} for something else. Please don’t. I’ve tried. It didn’t go well.'];
+
+// What the blogger says under each step of the walk-through ("How to make it")
+const STEP_NOTES = ['Take your time with this one.', 'This is the part where the kitchen starts to smell amazing.',
+  'Don’t worry if it looks a little messy at this point. That’s completely normal.',
+  'If you’ve never done this before, it’s easier than it sounds.',
+  'I like to have everything ready before this step, so I’m not scrambling around the kitchen.',
+  'This is my favorite part, honestly.', 'Trust the process here.', 'Kids can help with this step, with a little supervision.',
+  'If you’re anything like me, you’ll be tempted to rush this. Don’t.', 'Nothing tricky here.',
+  'This is where most people go wrong, so read the step twice.', 'You’re doing great.', 'Almost there!',
+  'It should look roughly like the photo above. If it doesn’t, it’s probably fine anyway.',
+  'I usually put a song on for this step. Something upbeat.', 'Keep an eye on it. Things move fast here.'];
+
+// The FAQ section: [question, answer]
+const FAQ = [
+  ['Can I make {this} ahead of time?', 'Yes, mostly! It’s at its best fresh, but you can do most of the prep a few hours ahead.'],
+  ['Can I double the recipe?', 'Absolutely. Just use a bigger bowl or pan, and give it a little extra time if anything needs cooking.'],
+  ['What if I don’t have {ing}?', 'I really recommend using it, but if you have to swap it, choose something similar and let me know how it goes.'],
+  ['Is this recipe kid-friendly?', 'Very! My kids love it, and they love helping make it even more.'],
+  ['How long does it take?', 'About {time} from start to finish, not counting the time it takes to read this post.'],
+  ['Can I use a different pan or bowl?', 'Sure. As long as it’s roughly the same size, it’ll work.'],
+  ['Why did you have a llama?', 'It’s a long story. It’s above. Several times.'],
+  ['Is Doug okay?', 'Doug is fine. Doug is always fine.'],
+  ['Do I really need to follow the steps in order?', 'Yes. Every step is there for a reason, even the ones that don’t seem like it.']];
+
+// Commenter names, put together from a first and last name
+const FIRST_NAMES = ['Jennifer', 'Michael', 'Sarah', 'David', 'Lisa', 'James', 'Karen', 'Robert', 'Emily', 'Daniel',
+  'Jessica', 'Matthew', 'Ashley', 'Christopher', 'Amanda', 'Brian', 'Melissa', 'Kevin', 'Nicole', 'Jason', 'Rachel',
+  'Mark', 'Laura', 'Steven', 'Megan', 'Andrew', 'Heather', 'Thomas', 'Rebecca', 'Eric', 'Stephanie', 'Ryan',
+  'Kimberly', 'Jose', 'Maria', 'Carlos', 'Ana', 'Priya', 'Raj', 'Wei', 'Mei', 'Hiroshi', 'Yuki', 'Aisha', 'Omar',
+  'Fatima', 'Kwame', 'Grace', 'Patricia', 'Linda', 'Barbara', 'Susan', 'Donna', 'Carol', 'Joanne', 'Diane', 'Gary',
+  'Dennis', 'Frank', 'Hannah', 'Chloe', 'Tyler', 'Brandon', 'Olivia', 'Noah', 'Sophie', 'Liam', 'Ines', 'Mateo'];
+const LAST_NAMES = ['Smith', 'Johnson', 'Williams', 'Brown', 'Jones', 'Garcia', 'Miller', 'Davis', 'Rodriguez',
+  'Martinez', 'Hernandez', 'Lopez', 'Wilson', 'Anderson', 'Thomas', 'Taylor', 'Moore', 'Martin', 'Lee', 'Thompson',
+  'White', 'Harris', 'Clark', 'Lewis', 'Robinson', 'Walker', 'Young', 'Allen', 'King', 'Wright', 'Scott', 'Nguyen',
+  'Hill', 'Flores', 'Green', 'Adams', 'Nelson', 'Baker', 'Campbell', 'Mitchell', 'Carter', 'Patel', 'Shah', 'Kim',
+  'Chen', 'Wang', 'Tanaka', 'Sato', 'Okafor', 'Mensah', 'Rossi', 'Murphy', 'O’Brien', 'Kowalski', 'Novak',
+  'Schmidt', 'Fischer', 'Dubois', 'Silva', 'Costa', 'Reyes', 'Morales', 'Cooper', 'Bennett', 'Hughes', 'Foster'];
+
+// stars: 0 for a question with no rating. when: 'any', 'weird' (only when the recipe
+// is weird) or 'story' (only with the life story on). reply: the blogger's answer.
+const COMMENTS = [
+  { stars: 5, when: 'any', text: 'Made this last night for my family and it was a huge hit. My husband went back for thirds. Saving this one!' },
+  { stars: 5, when: 'any', text: 'Haven’t made it yet but it looks so good. Pinning for this weekend!' },
+  { stars: 5, when: 'any', text: 'This is the third time I’ve made {this} and it turns out perfect every time. It’s officially on our regular rotation.' },
+  { stars: 4, when: 'any', text: 'Really good! I added a little extra {ing} because we love it, and I think next time I’ll add even more. Easy to follow.',
+    reply: 'So glad you liked it! Extra {ing} is never a bad idea in my book.' },
+  { stars: 2, when: 'any', text: 'I didn’t have {ing} so I left it out, and I also swapped a couple of the other things for what I had on hand. It didn’t turn out great. Not sure what went wrong.' },
+  { stars: 1, when: 'any', text: 'I haven’t made this but I don’t like {ing}. One star.' },
+  { stars: 0, when: 'any', text: 'Can I make this ahead of time? Having people over Saturday and trying to get some of it done the night before.',
+    reply: 'You can! It’s best fresh, but I’ve made it a few hours ahead and it was still great. Let me know how it goes!' },
+  { stars: 0, when: 'any', text: 'Is there a substitute for {ing}? My son is allergic.',
+    reply: 'I haven’t tested it without, so I can’t promise anything, but if you try a swap, please report back so others can see too!' },
+  { stars: 5, when: 'any', text: 'I’m not much of a cook but this was really easy to follow. My girlfriend thinks I’m a chef now. Please don’t tell her.' },
+  { stars: 5, when: 'any', text: 'Made this with my granddaughter this afternoon. She did most of the measuring. It came out beautifully and she was so proud.',
+    reply: 'This made my day. Hello to your granddaughter!' },
+  { stars: 4, when: 'any', text: 'Good recipe. A little too much for just the two of us, so next time I’ll halve it. Leftovers were good the next day though.' },
+  { stars: 5, when: 'any', text: 'my mom used to make something like this when I was a kid and this is the closest I’ve found. thank you for posting' },
+  { stars: 0, when: 'any', text: 'Does anyone know if this freezes well?' },
+  { stars: 5, when: 'any', text: 'Took this to a potluck at church and came home with an empty dish and three people asking for the recipe. Sent them all here!' },
+  { stars: 3, when: 'any', text: 'It was fine. Honestly a little bland for us, but my kids liked it. Might add some spice next time.' },
+  { stars: 5, when: 'any', text: 'UPDATE: made it again tonight and doubled it. Gone in 20 minutes. Thank you!!' },
+  { stars: 5, when: 'any', text: 'I’ve tried probably ten different recipes for {title} over the years and this is the one I keep coming back to.' },
+  { stars: 4, when: 'any', text: 'Very good. I used a little less {ing} than it calls for, just personal preference. Will make again.' },
+  { stars: 5, when: 'any', text: 'Made this for my mom’s birthday and she asked for the recipe. She never asks for recipes. Huge win.' },
+  { stars: 5, when: 'any', text: 'So easy and so good. I had everything already in the pantry, which never happens.' },
+  { stars: 0, when: 'any', text: 'How long does this keep in the fridge?',
+    reply: 'A couple of days in an airtight container is usually fine. Use your best judgment!' },
+  { stars: 5, when: 'any', text: 'Found this on Pinterest and I’m so glad I did. Followed it exactly and it was perfect.' },
+  { stars: 4, when: 'any', text: 'Tasty! Took me a bit longer than the recipe says, but I’m slow in the kitchen, so that’s on me.' },
+  { stars: 5, when: 'any', text: 'My picky 6 year old ate every bite. I may cry.',
+    reply: 'The highest praise there is! Thank you for letting me know.' },
+  { stars: 3, when: 'any', text: 'Turned out ok. I think my {ing} was a little old, so that might be on me. Will try again with fresh.' },
+  { stars: 5, when: 'any', text: 'Making this for the second time this week. My family isn’t complaining.' },
+  { stars: 5, when: 'any', text: 'This was my first time making {title} from scratch and it came out great. Thank you for the clear instructions!' },
+  { stars: 0, when: 'any', text: 'Can I use store-bought {ing}?',
+    reply: 'Yes, that’s what I usually use!' },
+  { stars: 4, when: 'any', text: 'Great recipe. Next time I’ll make a double batch because it went way too fast.' },
+  { stars: 5, when: 'any', text: 'We had friends over and everyone wanted the recipe. I told them it was a family secret. Sorry. It’s now a family secret.' },
+  { stars: 5, when: 'any', text: 'Just wanted to say thank you. I’ve made a lot of your recipes and they’ve never let me down.',
+    reply: 'Thank you so much, this means a lot!' },
+  { stars: 2, when: 'any', text: 'Mine came out nothing like the picture. Not sure what I did wrong. Tasted ok though.',
+    reply: 'Sorry to hear that! Did you change anything? Happy to help figure it out.' },
+  { stars: 5, when: 'any', text: 'Made this in my college dorm kitchen with half the equipment and it still worked. Amazing.' },
+  { stars: 4, when: 'any', text: 'Solid recipe. I added a pinch of salt at the end and it really brought it together.' },
+  { stars: 5, when: 'any', text: 'I make this every year for the holidays now. It’s become tradition. Thank you!' },
+  { stars: 0, when: 'any', text: 'What size pan did you use?',
+    reply: 'Any medium-sized one will do! Nothing too precise needed.' },
+  { stars: 5, when: 'any', text: 'Perfect. Not changing a thing.' },
+  { stars: 5, when: 'any', text: 'Second time making this. The first time, I didn’t believe the steps would work, so I changed things. Don’t do that. Follow it exactly.' },
+  { stars: 4, when: 'any', text: 'Pretty good! My husband said it needed more {ing}, but he says that about everything.' },
+  { stars: 5, when: 'any', text: 'Love love love this. Thank you!!!' },
+  { stars: 5, when: 'any', text: 'Made this while camping on a little two-burner stove. Turned out great. Even the guy at the next campsite came over to ask what smelled so good.' },
+  { stars: 3, when: 'any', text: 'Good but not great. Maybe I just had high expectations from all the reviews.' },
+  { stars: 5, when: 'any', text: 'I’ve been cooking for 40 years and I learned something new from this recipe. Well done.' },
+  { stars: 5, when: 'weird', text: 'I didn’t have {unit} on hand so I just eyeballed it and it still came out great lol' },
+  { stars: 4, when: 'weird', text: 'Took me a while to figure out the measurements (had to look up a few of them) but once I did, it came out really good. Kids thought the instructions were hilarious.' },
+  { stars: 4, when: 'weird', text: 'The recipe had me put the {ing} away and then take it back out again a few steps later. I did exactly what it said and it worked out, so I’m not going to question it.' },
+  { stars: 5, when: 'weird', text: 'My husband read the instructions out loud while I cooked and we could not stop laughing. Tasted great too. Five stars.' },
+  { stars: 3, when: 'weird', text: 'Tastes great but the measurements are kind of a pain. Would be nice if there was a version in normal cups and spoons.',
+    reply: 'Thanks for the feedback! Every amount works out to the regular measurement, it’s just written a little differently.' },
+  { stars: 5, when: 'weird', text: 'My 10 year old wanted to know how many hearts an octopus has so we looked it up together. She now tells everyone. Also the food was great.' },
+  { stars: 0, when: 'weird', text: 'Is there a metric version of this recipe?',
+    reply: 'Every amount is already in an official unit! A few of them just happen to be planets.' },
+  { stars: 4, when: 'weird', text: 'I followed it exactly, including all the steps where it changes its mind, and it turned out perfect. My calculator needs a nap though.' },
+  { stars: 5, when: 'weird', text: 'I had to google about six of these units, but I learned a lot and dinner was delicious. Win win.' },
+  { stars: 4, when: 'weird', text: 'The steps are a little indecisive but the end result is great. Kind of like me.' },
+  { stars: 2, when: 'weird', text: 'Why are the measurements like this. I just want to know how much {ing}.',
+    reply: 'It’s all there, I promise! Every amount works out exactly.' },
+  { stars: 4, when: 'story', text: 'I scrolled for what felt like ten minutes to get to the recipe but the recipe itself is really good. Please add a jump button. Oh wait, there is one.' },
+  { stars: 5, when: 'story', text: 'I didn’t make the recipe but I read the whole story. What happened to Gertrude the llama??',
+    reply: 'She’s doing great, thanks for asking! She lives on a farm now and has a new pair of shoes.' },
+  { stars: 3, when: 'story', text: 'Good recipe. Please tell us more about the canoe.' },
+  { stars: 5, when: 'story', text: 'Can we get an update on Kevin the pigeon?',
+    reply: 'Kevin is well. He has started bringing friends.' },
+  { stars: 2, when: 'story', text: 'Why is there a whole life story before every recipe? I just want to know how long to cook it for.' },
+  { stars: 5, when: 'story', text: 'Doug here. I did invent it.' },
+  { stars: 5, when: 'story', text: 'Phyllis here. I was right about the {ing}.' },
+  { stars: 4, when: 'story', text: 'The recipe is good but I mostly come here for the stories. Please never stop.' },
+];
+
+// shuffles a list the same way every time for the same key
+const shuffled = (list, key) => list.map((x, i) => [hash(key + i), x]).sort((a, b) => a[0] - b[0]).map(p => p[1]);
+const pickOne = (list, key) => list[Math.floor(hash(key) * list.length)];
+// fills in {title}, {this}, {a}, {time}, {ing}, {unit} and {units}. The ingredient and
+// unit depend on key, so different paragraphs and comments mention different ones.
+function fillIn(text, ctx, key) {
+  const unit = pickOne(ctx.units, key + 'unit');
+  const values = { ...ctx, ing: pickOne(ctx.ings, key + 'ing'), unit: `${article(unit[0])} ${unit[0]}`, units: unit[1] };
+  return text.replace(/\{(title|this|a|time|ing|unit|units)\}/g, (m, k) => values[k]);
+}
+
+/* The life story, like a long food-blog post: the normal opening, notes on each
+   ingredient, the rambling part, a step-by-step walk-through, an FAQ and then the
+   unhinged part. A heading every 3 or 4 paragraphs, a "Jump to recipe" button every 6. */
+function storyHTML(on, ctx, seed) {
+  if (!on) return '';
+  const pools = STORY.map((pool, level) => shuffled(pool, seed + 'story' + level)
+    .map((p, k) => `<p>${fillIn(p, ctx, seed + 's' + level + k)}</p>`));
+  const ingNotes = shuffled(ING_NOTES, seed + 'in');
+  const stepNotes = shuffled(STEP_NOTES, seed + 'sn');
+  const sections = [
+    { blocks: pools[0] },
+    { heading: 'What you’ll need', blocks: ctx.ingNames.map((name, k) =>
+      `<p><b>${cap(name)}.</b> ${ingNotes[k % ingNotes.length].replace(/\{x\}/g, name)}</p>`) },
+    { blocks: pools[1].slice(0, 22) },
+    { heading: 'How to make {this}', blocks: ctx.stepNames.map((name, k) =>
+      `<p><b>Step ${k + 1}: ${name}.</b> ${stepNotes[k % stepNotes.length]}</p>`) },
+    { blocks: pools[1].slice(22) },
+    { blocks: pools[2] },
+    { heading: 'Frequently asked questions', blocks: shuffled(FAQ, seed + 'faq').map(([q, a], k) =>
+      `<p><b>${fillIn(q, ctx, seed + 'q' + k)}</b><br>${fillIn(a, ctx, seed + 'q' + k)}</p>`) }];
+  const headings = shuffled(STORY_HEADINGS, seed + 'head');
+  let html = '', heading = 0, count = 0;
+  for (const section of sections) {
+    let since = 0;
+    if (section.heading) html += `<h2>${fillIn(section.heading, ctx, seed)}</h2>`;
+    section.blocks.forEach((block, k) => {
+      if (!section.heading && since >= (k ? 3 + (hash(seed + 'hg' + count) < .5 ? 1 : 0) : 0)) {
+        html += `<h2>${fillIn(headings[heading++ % headings.length], ctx, seed + 'h' + heading)}</h2>`;
+        since = 0;
+      }
+      html += block;
+      since++;
+      // like real food blogs, offer an escape every few paragraphs
+      if (++count % 6 == 0) html += '<p><button class="jump" type="button" data-jump="rc">Jump to recipe</button></p>';
+    });
+  }
+  return html;
+}
+
+/* The rating and the comments belong to the recipe: Reshuffle and the sliders
+   don't change them, apart from comments about the weirdness or the story. */
+const PAGE_SIZE = 8;
+function popularity(title) {
+  const key = 'pop|' + title;
+  const rating = 4.3 + hash(key + 'rating') * .6;
+  const votes = Math.round(60 + hash(key + 'votes') ** 2 * 3000);
+  return { rating, votes, comments: 2 * PAGE_SIZE + Math.floor(hash(key + 'count') * 9) };   // 2 or 3 pages
+}
+function ratingHTML(title) {
+  const { rating, votes, comments } = popularity(title);
+  return `<span class="rating" role="img" aria-label="Rated ${rating.toFixed(1)} out of 5">${stars(rating)}</span>`
+    + `<span>${rating.toFixed(1)} (${votes.toLocaleString('en-US')} ratings)</span>`
+    + `<button class="linkish" type="button" data-jump="comments">${comments} comments</button>`;
+}
+const stars = rating => {
+  const full = Math.round(rating);
+  return `<span class="on">${'★'.repeat(full)}</span><span class="off">${'★'.repeat(5 - full)}</span>`;
+};
+
+// "Jennifer Morales", "Mike R." or "Jen"
+function commenterName(key) {
+  const first = pickOne(FIRST_NAMES, key + 'f'), last = pickOne(LAST_NAMES, key + 'l'), style = hash(key + 's');
+  return style < .55 ? `${first} ${last}` : style < .85 ? `${first} ${last[0]}.` : first;
+}
+// "March 4, 2021 at 8:12 pm", counted back from today
+function commentDate(daysAgo, key) {
+  const d = new Date(Date.now() - daysAgo * 864e5);
+  const h = 7 + Math.floor(hash(key + 'h') * 16), m = Math.floor(hash(key + 'm') * 60);
+  return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+    + ` at ${(h + 11) % 12 + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
+}
+
+/* Every comment the recipe could have, newest first, each with its own name, date and
+   "helpful" count. Comments about the weirdness or the story keep their place and
+   simply drop out when those are off, so the rest never change. */
+function commentsFor(ctx, title, { weird, story }) {
+  const key = 'cm|' + title;
+  let days = 0;
+  return shuffled(COMMENTS, key).map((c, i) => {
+    // gaps of a few days to several months, so the dates go back years
+    days += 2 + Math.floor(hash(key + 'gap' + i) ** 1.4 * 320);
+    return { ...c, name: commenterName(key + i), date: commentDate(days, key + i),
+      helpful: Math.floor(hash(key + 'help' + i) ** 3 * 60), text: fillIn(c.text, ctx, key + i),
+      reply: c.reply && fillIn(c.reply, ctx, key + i) };
+  }).filter(c => c.when == 'any' || (c.when == 'weird' && weird) || (c.when == 'story' && story))
+    .slice(0, popularity(title).comments);
+}
+
+// how many pages of comments are open, per recipe, so rebuilding keeps them open
+const commentPages = {};
+function commentsHTML(ctx, title, flags) {
+  const list = commentsFor(ctx, title, flags);
+  const shown = Math.min(list.length, PAGE_SIZE * (commentPages[title] || 1));
+  return `<section class="comments" id="comments"><h2>${list.length} Comments</h2>`
+    + `<p class="count" id="ccount">Showing ${shown} of ${list.length}</p><ol>`
+    + list.map((c, i) => `<li${i >= shown ? ' hidden' : ''}><div class="who"><b>${esc(c.name)}</b><span>${c.date}</span></div>`
+      + (c.stars ? `<span class="rating" role="img" aria-label="Rated ${c.stars} out of 5">${stars(c.stars)}</span>` : '')
+      + `<p>${c.text}</p><div class="acts"><span>Reply</span>${c.helpful ? `<span>Helpful (${c.helpful})</span>` : ''}</div>`
+      + (c.reply ? `<div class="reply"><div class="who"><b>Home Kitchen</b><span>Author</span></div><p>${c.reply}</p></div>` : '') + '</li>').join('')
+    + `</ol>${shown < list.length ? '<p class="more"><button type="button" id="morec">Load more comments</button></p>' : ''}</section>`;
+}
+// "Load more comments": show the next page; the button goes once they're all showing
+function showMoreComments(title) {
+  commentPages[title] = (commentPages[title] || 1) + 1;
+  const items = [...document.querySelectorAll('#comments li')];
+  const shown = Math.min(items.length, PAGE_SIZE * commentPages[title]);
+  items.forEach((li, i) => { if (i < shown) li.hidden = false; });
+  $('ccount').textContent = `Showing ${shown} of ${items.length}`;
+  if (shown >= items.length) $('morec').parentNode.remove();
+}
+
+/* The values filled into the blog text */
+function blogContext(title, realIngs, steps, time) {
+  // plain basics like water make dull comments
+  // "cloves garlic" -> "garlic"
+  const all = [...new Set(realIngs.map(x => x.name.toLowerCase().replace(/^(?:cloves?|stalks?|sprigs?|slices?|pinch|dash|large|small|medium)\s+(?:of\s+)?/, '')))];
+  const ings = all.filter(n => !/^(water|cold water|hot water|ice|ice cubes|salt)$/.test(n));
+  const t = esc(title.toLowerCase()), plural = isPlural(title);
+  // the start of each step, for the walk-through: "Whisk the dry ingredients"
+  const stepNames = steps.filter(x => !x.sub).map(x => x.body.split(/[,;.(:]| (?:for|until|at|about|over|on|in|into|with|and) |\d/)[0].trim())
+    .map(s => s.split(/\s+/).length >= 2 ? s : null);
+  return { title: t, this: (plural ? 'these ' : 'this ') + t, a: (plural ? 'some ' : article(t) + ' ') + t, time: esc(time),
+    ings: (ings.length ? ings : ['the ingredients']).map(esc), ingNames: all.filter(n => !/^(water|cold water|hot water|warm water|ice|ice cubes)$/.test(n)).slice(0, 12).map(esc),
+    stepNames: stepNames.filter(Boolean).map(esc),
+    units: ['vol', 'mass', 'len'].flatMap(c => ABSURD_UNITS[c].filter(u => u[3] <= 2)) };
+}
+
+
+/* ==========================================================================
+   The hero drawing, picked from words in the title
+   ========================================================================== */
+
+function heroSVG(tl, label) {
+  const kind = /french toast|toast\b|grilled cheese|sandwich/.test(tl) ? 'toast' : /pancake|waffle|crepe/.test(tl) ? 'stack'
+    : /brownie|blondie|bar\b/.test(tl) ? 'squares' : /cookie|biscuit/.test(tl) ? 'cookies'
+    : /cupcake|cake|pie|tart|muffin/.test(tl) ? 'cake' : /lemonade|smoothie|shake|juice|drink|tea\b|coffee|punch|lassi|hot chocolate/.test(tl) ? 'glass'
+    : /spaghetti|pasta|mac\b|macaroni|noodle|linguine|penne/.test(tl) ? 'pasta' : /bread|loaf/.test(tl) ? 'loaf'
+    : /egg|omelet/.test(tl) ? 'eggs' : 'bowl';
+  const fill = /guac|avocado|salad|pesto|green/.test(tl) ? ['#8fbf4d', '#6f9e37']
+    : /miso|congee|rice/.test(tl) ? ['#f3ead6', '#d9c7a1']
+    : /tomato|chili|salsa|curry|masala|soup|stew/.test(tl) ? ['#e0743b', '#bf5523'] : ['#e6b45a', '#c98f35'];
+  const drink = /strawberr|smoothie|berry/.test(tl) ? ['#f07aa0', '#d9547f'] : /chocolate/.test(tl) ? ['#7a4a2e', '#5e3520']
+    : /thai iced tea/.test(tl) ? ['#e99a4c', '#d27a2a'] : ['#f7de6a', '#e8c43c'];
+  const FOOD = {
+    stack: `${[0, 1, 2, 3, 4].map(i => `<ellipse cx="400" cy="${300 - i * 30}" rx="150" ry="34" fill="#b9732f"/><ellipse cx="400" cy="${292 - i * 30}" rx="148" ry="30" fill="#e3a95c"/>`).join('')}<rect x="372" y="142" width="56" height="30" rx="6" fill="#ffe08a"/><path d="M290 172c40 20 180 20 220 0c-8 40-14 70-24 70c-10 0-6-40-26-40c-30 0-20 80-40 80s-10-70-40-70c-20 0-10 50-30 50s-14-40-34-60z" fill="#8a4512" opacity=".85"/>`,
+    cookies: [[300, 250], [470, 230], [400, 320], [560, 320]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="70" fill="#c88a45"/><circle cx="${x - 6}" cy="${y - 6}" r="64" fill="#dfa865"/>${[[-25, -20], [15, -30], [25, 10], [-10, 20], [-35, 15], [5, -5]].map(([a, b]) => `<ellipse cx="${x + a}" cy="${y + b}" rx="8" ry="6" fill="#4a2a17"/>`).join('')}`).join(''),
+    squares: [[300, 220], [420, 215], [340, 300], [465, 295]].map(([x, y]) => `<path d="M${x - 55} ${y - 40}h110v80h-110z" fill="#3e2416"/><path d="M${x - 55} ${y - 40}h110v16h-110z" fill="#5a3522"/><path d="M${x - 40} ${y - 30}l20 6M${x + 10} ${y - 34}l26 4" stroke="#7a4b31" stroke-width="4" stroke-linecap="round"/>`).join(''),
+    cake: `<path d="M260 210h280v110c0 20-280 20-280 0z" fill="#f3d9c4"/><ellipse cx="400" cy="210" rx="140" ry="34" fill="#fff3ea"/><path d="M260 250c0 20 280 20 280 0v18c0 20-280 20-280 0z" fill="#e07a6a"/><circle cx="400" cy="192" r="14" fill="#d12f3c"/><path d="M400 178c6-14 16-20 24-22" stroke="#3f7a2b" stroke-width="4" fill="none"/>`,
+    glass: `<path d="M330 90h140l-14 230h-112z" fill="#ffffffb0" stroke="#d9d4cc" stroke-width="4"/><path d="M336 140h128l-11 175h-106z" fill="${drink[0]}"/><path d="M336 140h128l-2 26h-124z" fill="${drink[1]}"/><path d="M440 40l-30 190" stroke="#d4572a" stroke-width="10" stroke-linecap="round"/>${/lemon/.test(tl) ? '<rect x="360" y="170" width="34" height="34" rx="6" fill="#ffffffaa" transform="rotate(12 377 187)"/><rect x="405" y="200" width="34" height="34" rx="6" fill="#ffffffaa" transform="rotate(-10 422 217)"/><circle cx="478" cy="110" r="34" fill="#f2d33c"/><circle cx="478" cy="110" r="26" fill="#fbe98a"/><path d="M478 84v52M452 110h52M460 92l36 36M496 92l-36 36" stroke="#f2d33c" stroke-width="3"/>' : '<circle cx="372" cy="122" r="20" fill="#e2405f"/><path d="M366 104c4-8 10-10 16-10" stroke="#3f7a2b" stroke-width="5" fill="none" stroke-linecap="round"/>'}`,
+    pasta: `${[0, 1, 2, 3, 4, 5, 6].map(i => `<path d="M${290 + i * 8} ${300 - i * 6}c40-60 120-60 ${150 - i * 10} -10c-40-40-100-30-${120 - i * 8} 10" stroke="${i % 2 ? '#e9c46a' : '#f2d27e'}" stroke-width="9" fill="none" stroke-linecap="round"/>`).join('')}${/mac/.test(tl) ? '<ellipse cx="400" cy="260" rx="120" ry="45" fill="#f4b63b" opacity=".85"/>' : '<circle cx="370" cy="250" r="10" fill="#3f7a2b"/><circle cx="430" cy="240" r="8" fill="#3f7a2b"/><circle cx="405" cy="270" r="7" fill="#e8e1d2"/>'}`,
+    loaf: `<path d="M270 300v-80c0-60 260-60 260 0v80z" fill="#9c5a2a"/><path d="M285 230c0-45 230-45 230 0" stroke="#b97439" stroke-width="16" fill="none"/><path d="M300 240c40-20 160-20 200 0" stroke="#6e3c1a" stroke-width="6" fill="none" stroke-dasharray="20 14"/><rect x="520" y="235" width="26" height="80" rx="10" fill="#e8c48e" stroke="#9c5a2a" stroke-width="6"/>`,
+    eggs: `${[[350, 260], [410, 240], [450, 275], [380, 295], [430, 300]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="48" ry="28" fill="#f7d54a"/><ellipse cx="${x - 6}" cy="${y - 6}" rx="30" ry="14" fill="#fbe68a"/>`).join('')}<circle cx="400" cy="260" r="6" fill="#3f7a2b"/><circle cx="440" cy="280" r="5" fill="#3f7a2b"/>`,
+    toast: `${[[330, 250, -8], [420, 240, 6], [375, 290, -2]].map(([x, y, r]) => `<g transform="rotate(${r} ${x} ${y})"><path d="M${x - 60} ${y + 45}v-60c0-40 120-40 120 0v60z" fill="#a8642c"/><path d="M${x - 50} ${y + 38}v-52c0-30 100-30 100 0v52z" fill="#e7a956"/></g>`).join('')}<rect x="380" y="250" width="30" height="20" rx="4" fill="#ffe08a"/><circle cx="470" cy="300" r="9" fill="#c2263a"/><circle cx="300" cy="305" r="8" fill="#3b3f8f"/>`,
+    bowl: `<path d="M240 230h320c0 90-70 140-160 140s-160-50-160-140z" fill="#2f6b85"/><path d="M240 230h320c0 10-4 22-10 34H250c-6-12-10-24-10-34z" fill="#3b84a3"/><ellipse cx="400" cy="230" rx="160" ry="38" fill="${fill[1]}"/><ellipse cx="400" cy="226" rx="146" ry="30" fill="${fill[0]}"/>${[[350, 220], [420, 215], [460, 232], [380, 236]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7" fill="${fill[1]}"/>`).join('')}${/greek salad/.test(tl) ? '<circle cx="345" cy="222" r="14" fill="#d9362b"/><circle cx="440" cy="218" r="13" fill="#d9362b"/><rect x="375" y="206" width="40" height="22" rx="4" fill="#fbfaf3"/><circle cx="470" cy="236" r="8" fill="#2b2235"/><circle cx="320" cy="238" r="8" fill="#2b2235"/>' : ''}${/soup|stew|chili|curry/.test(tl) ? '<path d="M360 170c-14-20 14-30 0-52M410 160c-14-20 14-30 0-52M460 170c-14-20 14-30 0-52" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none" opacity=".6"/>' : ''}`,
+  };
+  const table = '<defs><linearGradient id="tbh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cf9a64"/><stop offset="1" stop-color="#a8713f"/></linearGradient></defs><rect width="800" height="420" fill="url(#tbh)"/>'
+    + [70, 170, 270, 370].map(y => `<path d="M0 ${y}h800" stroke="#9a6435" stroke-width="2" opacity=".35"/>`).join('');
+  const cloth = '<rect x="560" y="0" width="240" height="420" fill="#f4efe8" opacity=".9"/>'
+    + [0, 1, 2, 3, 4, 5].map(i => `<path d="M560 ${30 + i * 70}h240" stroke="#d4572a" stroke-width="10" opacity=".55"/>`).join('');
+  const plate = '<ellipse cx="400" cy="335" rx="230" ry="60" fill="#00000030"/><ellipse cx="400" cy="300" rx="230" ry="70" fill="#fdfcfa"/><ellipse cx="400" cy="300" rx="180" ry="52" fill="#f1ede7"/>';
+  const spoon = '<g transform="translate(640 250) rotate(-30)"><rect x="-6" y="-20" width="12" height="150" rx="6" fill="#c9c6c1"/><ellipse cx="0" cy="-40" rx="22" ry="30" fill="#dad7d2"/></g>';
+  return `<svg class="hero" viewBox="0 0 800 420" role="img" aria-label="${label}">${table}${cloth}${plate}${FOOD[kind]}${spoon}</svg>`;
+}
+
+
+/* ==========================================================================
+   Writing numbers. Precision (P) decides how many digits show, or whether
+   amounts become vague phrases.
+   ========================================================================== */
+
+const SUPERSCRIPT = { '-': '⁻', '.': '.', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
+const VAGUE_LEVEL = 20;   // below this precision, amounts become phrases like "a handful of"
+
+function numberWriter(P) {
+  const digits = P < 45 ? 2 : P < 75 ? 3 : P < 92 ? 6 : 12;
+
+  function number(x) {
+    if (!isFinite(x) || x === 0) return '0';
+    if (x >= 1e15 || x < 1e-15) {
+      const e = Math.floor(Math.log10(x));
+      return `${(x / 10 ** e).toPrecision(digits).replace(/\.?0+$/, '')} × 10${String(e).replace(/./g, c => SUPERSCRIPT[c])}`;
+    }
+    if (x >= 1) return (+x.toPrecision(digits)).toLocaleString('en-US', { maximumFractionDigits: 12 });
+    const places = Math.ceil(-Math.log10(x)) + digits - 1;
+    return x.toFixed(Math.min(places, 30)).replace(/0+$/, '').replace(/\.$/, '');
+  }
+
+  // [phrase, true if the unit stays singular]
+  const vague = x => x < 1e-6 ? ['an unthinkably small sliver of a', 1] : x < .01 ? ['a teeny-tiny fraction of a', 1]
+    : x < .4 ? ['a little bit of a', 1] : x < .75 ? ['about half a', 1] : x < 1.5 ? ['roughly one', 1]
+    : x < 3 ? ['a couple of', 0] : x < 10 ? ['a handful of', 0] : x < 100 ? ['dozens of', 0]
+    : x < 1000 ? ['hundreds of', 0] : x < 1e6 ? ['thousands of', 0] : x < 1e9 ? ['millions of', 0]
+    : ['an ungodly number of', 0];
+
+  // amount(s) of a unit: "3.2 Olympic swimming pools", "1/480 of a cubic foot", "a handful of carats"
+  function amount(values, unit) {
+    if (P < VAGUE_LEVEL) {
+      let [phrase, singular] = vague(values[values.length - 1]);
+      if (singular && article(unit[0]) == 'an') phrase = phrase.replace(/ a$/, ' an');
+      return phrase + ' ' + (singular ? unit[0] : unit[1]);
+    }
+    const x = values[0];
+    // some small single amounts are written as a fraction instead
+    const n = +(1 / x).toPrecision(digits);
+    if (values.length == 1 && x < .5 && x > 1e-12 && P < 80 && Number.isInteger(n) && hash(unit[0] + x.toPrecision(3)) < .4) {
+      return `1/${n.toLocaleString('en-US', { maximumFractionDigits: 2 })} of ${article(unit[0])} ${unit[0]}`;
+    }
+    return values.map(number).join('–') + ' ' + (values.length == 1 && values[0] == 1 ? unit[0] : unit[1]);
+  }
+
+  function temperature(x, unit) {
+    if (P < VAGUE_LEVEL)
+      return `${x < .5 ? 'a fraction of' : x < 1.5 ? 'roughly' : x < 5 ? 'a few times' : 'way, way more than'} ${unit[0]}`;
+    return `${number(x)} × ${unit[0]} (in kelvin)`;
+  }
+
+  return { number, amount, temperature };
+}
+
+
+/* ==========================================================================
+   Rewriting the recipe
+   ========================================================================== */
+
+function build() {
+  const A0 = +S.a, R = +S.rd, P0 = +S.p;
+  const recipe = parseRecipe(S.r);
+  const { meta, ings, notes } = recipe;
+  const title = recipe.title || (ings.length
+    ? 'Homemade ' + ings.filter(x => !x.sub).slice(0, 2).map(x => x.name.toLowerCase()).join(' and ')
+    : 'Untitled recipe');
+  // the random choices depend on Reshuffle and on the recipe, so recipes don't repeat each other's extra steps
+  const seed = S.seed + '|' + title;
+
+  const weird = A0 >= 5 || R >= 5;
+  const steps = weird ? splitSteps(recipe.steps) : recipe.steps;
+  const allSteps = addExtraSteps(steps, ings, { A0, R, seed, weird });
+
+  // Absurdity and precision for one line. t is how far through the recipe the
+  // line is (0 to 1), so things start easy and get harder; the last three steps
+  // get t above 1 and go wild. With no t, the sliders apply as set.
+  function levelsAt(t) {
+    let A = A0, P = P0;
+    if (t != null && t > 1) {
+      A = Math.min(100, Math.max(A0, A0 * .6 + 40 + 30 * (t - 1)));
+      if (P0 >= VAGUE_LEVEL) P = Math.max(P0, 60);
+    } else if (t != null) {
+      A = A0 * (.35 + .65 * t);
+      if (P0 >= VAGUE_LEVEL) P = Math.max(VAGUE_LEVEL, P0 * (.5 + .5 * t));
+    }
+    return { A, P };
+  }
+
+  const fuss = { used: 0, max: 2 };
+  const rewrite = (body, key, kind, name, t) => rewriteLine(body, key, kind, name, t, { A0, seed, levelsAt, fuss });
+
+  /* ingredients: normal unless the checkbox is on */
+  const realIngs = ings.filter(x => !x.sub);
+  const ingText = new Map(realIngs.map((x, i) =>
+    [x, S.wi ? rewrite(x.body, x.key, 'ing', x.name, i / Math.max(1, realIngs.length - 1)) : esc(x.body)]));
+  const ingHTML = ings.map(x => x.sub ? `<li class="sub">${esc(x.body)}</li>`
+    : `<li><label><input type="checkbox"><span>${ingText.get(x)}</span></label></li>`).join('');
+
+  /* steps */
+  const total = allSteps.filter(s => !s.sub).length;
+  fuss.max = Math.max(1, Math.round(total / 8));
+  let n = 0;
+  const cookSteps = [];
+  const stepHTML = allSteps.map(s => {
+    if (s.sub) return `<li class="sub">${esc(s.body)}</li>`;
+    n++;
+    const fromEnd = total - n;
+    const t = A0 >= 5 && fromEnd < 3 ? 1 + (3 - fromEnd) / 3 : (n - 1) / Math.max(1, total - 1);
+    let body = s.body;
+    // a bare "Serve." at the end gets a time, so the finale has something to convert
+    if (!s.extra && fromEnd == 0 && A0 >= 5 && /\bserve/i.test(body) && !/\d/.test(body))
+      body = body.replace(/\.?\s*$/, ', ideally within 5 minutes.');
+    const html = rewrite(body, s.key, s.extra ? 'extra' : 'step', undefined, t);
+    cookSteps.push(html);
+    return `<li><span>${html}</span></li>`;
+  }).join('');
+
+  /* times, servings, intro and notes: always realistic */
+  const times = recipeTimes(meta, realIngs, steps.filter(s => !s.sub));
+  const serves = (meta.serves || '').trim() || '4';
+  const M = [['Prep time', meta.prep ? esc(meta.prep) : readableTime(times.prep)],
+    ['Cook time', meta.cook ? esc(meta.cook) : times.cook ? readableTime(times.cook) : 'None'],
+    ['Total time', meta.total ? esc(meta.total) : readableTime(times.total)],
+    ['Servings', esc(serves)]];
+  const tE = esc(title), tl = title.toLowerCase();
+  const INTRO = introLines(tl, readableTime(times.total));
+  const order = INTRO.map((line, k) => [hash(seed + 'io' + k), k]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  const introHTML = recipe.intro.length ? recipe.intro.map(p => `<p>${esc(p.body)}</p>`).join('')
+    : `<p>${order.slice(0, 3).map(k => INTRO[k]).join(' ')}</p><p>${order.slice(3, 5).map(k => INTRO[k]).join(' ')} Let’s get cooking.</p>`;
+  const desc = `Ready in ${M[2][1]}. Serves ${esc(serves)}.`;
+  const note = NOTES.map((line, k) => [hash(seed + title + 'note' + k), line]).sort((a, b) => a[0] - b[0])[0][1];
+  const noteHTML = notes.map(x => `<p>${esc(x.body)}</p>`).join('') + `<p>${note}</p>`;
+
+  /* blog extras */
+  const ctx = blogContext(title, realIngs, recipe.steps, readableTime(times.total));
+  const story = storyHTML(S.story, ctx, seed);
+  const comments = commentsHTML(ctx, title, { weird, story: S.story });
+
+  /* the page */
+  const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'recipe';
+  $('url').textContent = `homekitchen.example/recipes/${slug}`;
+  $('site').innerHTML = `<article class="page"><p class="crumbs">Home › Recipes › ${tE}</p><h1>${tE}</h1>
+<div class="by"><span>Updated ${new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</span>${ratingHTML(title)}<button class="jump" type="button" data-jump="rc">Jump to recipe</button></div>
+${heroSVG(tl, tE)}<div class="intro">${introHTML}${story}</div>
+<section class="card" id="rc"><div class="ch"><h2>${tE}</h2><p>${desc}</p><span class="row"><button class="jump cmb" type="button" id="cm2">Cook mode</button><button class="jump cmb pcb" type="button" id="pc2">Printable card</button></span></div>
+<dl class="meta">${M.map(m => `<div><dt>${m[0]}</dt><dd>${m[1]}</dd></div>`).join('')}</dl>
+<div class="cb"><h3>Ingredients</h3><ul>${ingHTML || '<li><label><span>No ingredients found yet.</span></label></li>'}</ul>
+<h3>Instructions</h3><ol>${stepHTML || '<li><span>No steps found yet.</span></li>'}</ol>
+${noteHTML ? `<h3>Notes</h3><div class="notes">${noteHTML}</div>` : ''}</div></section>${comments}</article>`;
+
+  current = { meta: M, slug, title: tE, name: title, ings: realIngs.map(x => ingText.get(x)), steps: cookSteps };
+  $('cm2').onclick = openCookMode;
+  $('pc2').onclick = openCard;
+}
+
+/* Split the text into title, intro, times, ingredients, steps and notes */
+function parseRecipe(text) {
+  const r = { title: '', intro: [], meta: {}, ings: [], steps: [], notes: [] };
+  let section = '';
+  text.split('\n').forEach((raw, i) => {
+    let body = raw.trim(), numbered = false, m;
+    if (!body) return;
+    // "Prep time: 10 minutes", "Serves: 4" ...
+    if ((m = body.match(/^(prep(?:aration)?(?: time)?|cook(?:ing)?(?: time)?|total(?: time)?|serves|servings|yield|makes)\s*[:\-–]\s*(.+)$/i))) {
+      const k = m[1].toLowerCase();
+      r.meta[/^prep/.test(k) ? 'prep' : /^cook/.test(k) ? 'cook' : /^total/.test(k) ? 'total' : 'serves'] = m[2];
+      return;
+    }
+    // bullets, "1." and "Step 1:" prefixes
+    if ((m = body.match(/^(?:[-*•·]\s*|(\d+)[.)]\s+|step\s*(\d+)\s*[:.)-]?\s*)/i))) {
+      numbered = !!(m[1] || m[2]);
+      body = body.slice(m[0].length).trim();
+    }
+    // section headings
+    if (/^(ingredients?|instructions?|directions?|method|steps|preparation|notes?|tips?)\s*:?$/i.test(body)) {
+      section = /ingred/i.test(body) ? 'ing' : /^(notes?|tips?)/i.test(body) ? 'note' : 'step';
+      return;
+    }
+    // sub-headings like "For the frosting:"
+    if (section && section != 'note' && /:$/.test(body) && body.length < 40 && !/\d/.test(body)) {
+      (section == 'step' ? r.steps : r.ings).push({ sub: true, body: body.replace(/:$/, ''), key: 'h' + i });
+      return;
+    }
+    const startsWithAmount = new RegExp('^' + Q + '\\s', 'i').test(body + ' ');
+    if (section == 'note') { r.notes.push({ body, key: 'n' + i }); return; }
+    if (!section && !numbered && !startsWithAmount && !r.ings.length && !r.steps.length) {
+      if (!r.title && body.length < 90) r.title = body;
+      else r.intro.push({ body, key: 'p' + i });
+      return;
+    }
+    const kind = numbered ? 'step' : section || (startsWithAmount && !r.steps.length ? 'ing' : 'step');
+    if (kind == 'ing') {
+      const lead = body.match(LEAD), ing = { body, key: 'i' + i };
+      ing.name = body.replace(LEAD, '').split(/[,(]/)[0].trim() || 'mystery ingredient';
+      if (lead && lead[0].trim()) { ing.q = lead[1]; ing.n = parseNum(lead[1]); ing.unit = lead[2] || ''; }
+      r.ings.push(ing);
+    } else r.steps.push({ body, key: 's' + i });
+  });
+  return r;
+}
+
+/* Long steps become several: "..., then ...", "...; ..." and full stops */
+function splitSteps(steps) {
+  const out = [];
+  steps.forEach(s => {
+    if (s.sub) { out.push(s); return; }
+    s.body.split(/,\s*then\s+(?!(?:the|a|an|some|any|more|another|each|all|its|their|your)\b)|;\s+|\.\s+(?=[A-Z])/i)
+      .map(p => p.trim()).filter(Boolean)
+      .forEach((p, k) => out.push({ body: cap(p.replace(/\.?$/, '.')), key: s.key + '_' + k }));
+  });
+  return out;
+}
+
+/* Add indecisive routines, put-away steps and chores between the real steps.
+   Each extra line has a slot: the number of real steps that come before it. */
+function addExtraSteps(steps, ings, { A0, R, seed, weird }) {
+  const real = steps.filter(s => !s.sub), lines = [];
+  const pick = (list, key) => list.map(x => [hash(key(x)), x]).sort((a, b) => a[0] - b[0]).map(p => p[1]);
+
+  /* indecisive routines, always before the ingredient is first used */
+  const routineCount = { undo: 0, aside: 0, away: 0, split: 0 }, usedWording = new Set();
+  function addRoutine(ing, order) {
+    const rr = k => hash(seed + ing.key + k);
+    const counted = ing.n != null && !ing.unit, measured = ing.n != null && ing.unit;
+    const canSplit = ing.n != null && (!counted || ing.n >= 2) && ing.n > 0;
+    const choices = canSplit ? ['split', 'split', 'split', 'undo', 'aside', 'away']
+      : ing.n != null ? ['undo', 'aside', 'away'] : ['aside', 'away'];
+    const allowed = t => routineCount[t] < ROUTINE_LIMIT[t] && (t != 'undo' || ing.n != null) && (t != 'split' || canSplit);
+    let type = choices[Math.floor(rr('type') * choices.length)];
+    if (!allowed(type)) type = ['split', 'undo', 'aside', 'away'].filter(allowed)[0];
+    if (!type) return;
+    routineCount[type]++;
+
+    const routine = ROUTINES[type];
+    const single = counted ? singularName(ing.name) : ing.name;
+    const plural = isPlural(ing.name), half = ing.n / 2;
+    const unitWord = measured ? (half <= 1 ? singularUnit(ing.unit) : ing.unit) : '';
+    const o = {
+      N: ing.name,
+      ONE: counted ? (ing.n <= 1 ? `the ${single}` : `1 ${single}`) : measured ? `${toFraction(half)} ${unitWord} of ${ing.name}` : '',
+      P1: '', P2: '',
+      NI: plural ? 'them' : 'it',
+      THAT: counted ? (ing.n <= 1 ? `the ${single}` : `that ${single}`) : `${plural ? 'those' : 'that'} ${ing.name}`,
+      IT: plural && !counted ? 'them' : 'it',
+      WAS: plural && !counted ? 'were' : 'was',
+    };
+    if (canSplit) {
+      if (counted) {
+        const a = Math.floor(ing.n / 2), b = ing.n - a;
+        o.P1 = `${a} ${a == 1 ? single : ing.name}`;
+        o.P2 = `${b} more ${b == 1 ? single : ing.name}`;
+      } else {
+        o.P1 = `${toFraction(half)} ${unitWord} of the ${ing.name}`;
+        o.P2 = `another ${toFraction(half)} ${unitWord} of ${ing.name}`;
+      }
+    }
+
+    const keys = matchKeys(ing.name);
+    let firstUse = real.findIndex(st => stepUses(st.body, keys));
+    if (firstUse < 0) firstUse = 0;
+    // longer routines for ingredients used later in the recipe
+    const r = R * (.4 + .6 * (real.length > 1 ? firstUse / (real.length - 1) : 0));
+    const maxStages = r < 25 ? 1 : r < 45 ? 2 : r < 65 ? 3 : r < 85 ? 5 : 6;
+    const stages = [...routine.ends].reverse().find(e => e <= maxStages) || routine.ends[0];
+    let slot = Math.floor(rr('start') * (firstUse + 1));
+    routine.stages.slice(0, stages).forEach((wordings, k) => {
+      const options = wordings(o);
+      // never use the same wording twice in one recipe
+      let v = Math.floor(rr('w' + k) * options.length);
+      for (let q = 0; q < options.length && usedWording.has(type + k + ':' + v); q++) v = (v + 1) % options.length;
+      usedWording.add(type + k + ':' + v);
+      lines.push({ extra: 1, slot: Math.min(slot, firstUse), stage: k, order, body: options[v], key: ing.key + 'c' + k });
+      if (rr('gap' + k) < .4) slot++;
+    });
+  }
+  const pool = pick(ings.filter(x => !x.sub), x => seed + x.key + 'pick');
+  let usedIngs = 0;
+  if (R >= 5) {
+    const n = Math.max(1, Math.round(pool.length * (.15 + R / 100 * .55)));
+    for (; usedIngs < Math.min(n, pool.length); usedIngs++) addRoutine(pool[usedIngs], usedIngs);
+  }
+
+  /* chores that fit this recipe, in a shuffled order */
+  const recipeText = real.map(x => x.body).join(' ');
+  const chores = CHORES.filter(c => !c[0] || c[0].test(recipeText))
+    .map(c => [hash(seed + 'fo' + c[1]), c[1]]).sort((a, b) => a[0] - b[0]).map(p => p[1]);
+  let nextChore = 0;
+  const addChore = slot => { lines.push({ extra: 1, slot, stage: -1, order: 99 + nextChore, body: chores[nextChore], key: 'fl' + nextChore }); nextChore++; };
+
+  /* put-away steps, right after an ingredient's last use */
+  const putAways = [];
+  ings.filter(x => !x.sub).forEach(x => {
+    const fridge = FRIDGE.test(x.name);
+    if (!fridge && !PANTRY.test(x.name)) return;
+    const keys = matchKeys(x.name);
+    let lastUse = -1;
+    real.forEach((st, i) => { if (stepUses(st.body, keys)) lastUse = i; });
+    if (lastUse < 0 || lastUse >= real.length - 1) return;
+    putAways.push({ slot: lastUse + 1, key: x.key + 'pa', h: hash(seed + x.key + 'pa'),
+      body: fridge ? `Put the ${/^eggs?$/i.test(x.name) ? 'egg carton' : x.name} back in the fridge.` : `Put the ${x.name} back in the cupboard.` });
+  });
+  putAways.sort((a, b) => a.h - b.h);
+  let nextPut = 0;
+  const addPutAway = () => { const p = putAways[nextPut++]; lines.push({ extra: 1, slot: p.slot, stage: -1, order: 50 + nextPut, body: p.body, key: p.key }); };
+
+  /* some chores between steps, more of them later on */
+  if (A0 >= 40) real.forEach((st, i) => {
+    const later = .3 + 1.4 * i / Math.max(1, real.length - 1);
+    if (i < real.length - 1 && nextChore < chores.length && hash(seed + st.key + 'fl') < (A0 - 35) / 110 * later) addChore(i + 1);
+  });
+
+  /* fill up to a length that grows with the recipe and the sliders */
+  const target = weird ? Math.round(real.length * (1.25 + R / 75 + A0 / 300) + hash(seed + 'tg') * 4 - 2) : 0;
+  while (real.length + lines.length < target) {
+    if (nextPut < putAways.length && hash(seed + 'pq' + nextPut) < .4) { addPutAway(); continue; }
+    if (R >= 5 && usedIngs < pool.length) { addRoutine(pool[usedIngs], usedIngs); usedIngs++; continue; }
+    if (nextPut < putAways.length && hash(seed + 'pp' + nextPut) < .6) { addPutAway(); continue; }
+    if (nextChore >= chores.length) { if (nextPut < putAways.length) { addPutAway(); continue; } break; }
+    addChore(Math.floor(Math.sqrt(hash(seed + 'pad' + nextChore)) * (real.length + 1)));
+  }
+
+  /* one or two clean-up chores just before the last step, for the finale */
+  if (weird && A0 >= 5) chores.slice(nextChore).filter(c => /\d/.test(c) && FINALE_CHORE.test(c))
+    .slice(0, real.length > 3 ? 2 : 1)
+    .forEach((c, i) => lines.push({ extra: 1, slot: real.length - 1, stage: -1, order: 300 + i, body: c, key: 'fin' + i }));
+
+  /* merge: lines in the same slot interleave, so one ingredient's routine doesn't run back to back */
+  const bySlot = {};
+  lines.sort((a, b) => a.slot - b.slot || (a.stage + a.order * .37) - (b.stage + b.order * .37))
+    .forEach(l => (bySlot[l.slot] = bySlot[l.slot] || []).push(l));
+  const out = [];
+  let realSeen = 0;
+  steps.forEach(s => {
+    if (!s.sub) { (bySlot[realSeen] || []).forEach(l => out.push(l)); realSeen++; }
+    out.push(s);
+  });
+  Object.keys(bySlot).filter(k => +k >= realSeen).forEach(k => bySlot[k].forEach(l => out.push(l)));
+  return out;
+}
+
+/* Rewrite one line. kind is 'ing', 'step' (a real step) or 'extra' (an added step). */
+function rewriteLine(body, key, kind, name, t, { A0, seed, levelsAt, fuss }) {
+  const extra = kind == 'extra';
+  if (extra) kind = 'step';
+  const { A, P } = levelsAt(t);
+  const words = numberWriter(P);
+  const rr = k => hash(seed + '|' + key + '|' + k);
+
+  // converted amounts are swapped for placeholders so later passes leave them alone
+  const swaps = [];
+  const hold = (original, html) => { swaps.push(`<mark title="was: ${original}">${html}</mark>`); return '\u0001' + (swaps.length - 1) + '\u0002'; };
+  const nm = esc(name || '');
+  let e = esc(body), n = 0, m;
+
+  if (A >= 5) {
+    // "3 eggs" -> "as many eggs as there are hearts in an octopus"
+    if (kind == 'ing' && (m = body.match(COUNT))) {
+      const phrase = countPhrase(parseNum(m[1]), nm, rr, A, P, words);
+      if (phrase) {
+        const rest = esc(body.slice(m[0].length));
+        e = hold(esc(m[1] + ' ' + name), phrase) + (rest.startsWith(nm) ? rest.slice(nm.length) : ' — ' + rest);
+      }
+    }
+    e = e.replace(TEMP, (s, n1, u1, n2, u2) => {
+      const deg = +(n1 || n2), scale = (u1 || u2 || 'f')[0].toLowerCase();
+      const kelvin = scale == 'c' ? deg + 273.15 : (deg - 32) * 5 / 9 + 273.15;
+      return hold(s.trim(), silly('temp', [kelvin], rr, 'u' + (n++), A, words));
+    });
+    e = e.replace(QTY, (s, q1, q2, unitWord) => {
+      const unit = findUnit(unitWord);
+      if (!unit) return s;
+      const values = [parseNum(q1)];
+      if (q2) values.push(parseNum(q2));
+      return hold(s, silly(unit[0], values.map(v => v * unit[1]), rr, 'u' + (n++), A, words));
+    });
+    if (kind == 'ing') e = e.replace(/^(\u0001\d+\u0002)\s+(?!of\b|\(|\u0001)/, '$1 of ');
+    // tool explanations, only in the real steps
+    if (kind == 'step' && !extra && A >= 35) {
+      let added = 0;
+      for (const tool in TOOL_NOTES) {
+        if (added >= (A >= 80 ? 2 : 1)) break;
+        const re = new RegExp(NOT_OVEN + '\\b' + tool + '\\b', 'i');
+        if (re.test(e) && rr('tool' + tool) < (A - 25) / 75) { e = e.replace(re, TOOL_NOTES[tool]); added++; }
+      }
+    }
+  }
+
+  if (kind == 'step' && A0 >= 5) {
+    for (const [re, kelvin, plain] of HEAT_WORDS) {
+      if (re.test(e)) { e = e.replace(re, w => w + ' (' + hold(plain, silly('temp', [kelvin], rr, 'h', A, words)) + ')'); break; }
+    }
+    if (/\bmedium heat\b/i.test(e) && rr('mh') < .3 + .6 * (t ?? .5))
+      e = e.replace(/\bmedium heat\b/i, 'medium heat (the setting exactly halfway between low and high)');
+    if (!extra) e = addFuss(e, rr, t, fuss);
+  }
+
+  return cap(e.replace(/\u0001(\d+)\u0002/g, (s, k) => swaps[k]));
+}
+
+/* A word or two about how to do the step's last action, now and then */
+function addFuss(e, rr, t, fuss) {
+  const text = e.replace(/\u0001\d+\u0002/g, ' ');
+  let best = null;
+  for (const [verb, re, words] of FUSS) {
+    re.lastIndex = 0;
+    let m;
+    while ((m = re.exec(text))) { const at = m.index + m[0].length; if (!best || at > best.at) best = { at, verb, words }; }
+  }
+  FUSS_BLOCKERS.lastIndex = 0;
+  let b;
+  while ((b = FUSS_BLOCKERS.exec(text))) {
+    const at = b.index + b[0].length;
+    if (best && at > best.at && !new RegExp('\\b' + best.verb + '$', 'i').test(b[0])) best = null;
+  }
+  if (best && fuss.used < fuss.max && rr('fz' + best.verb) < .15 + .4 * (t ?? .5)) {
+    fuss.used++;
+    e = e.replace(/[.!]?\s*$/, ', ' + best.words[Math.floor(rr('fo' + best.verb) * best.words.length)] + '.');
+  }
+  return e;
+}
+
+/* An amount in base units, written in a silly unit */
+function silly(category, values, rr, k, A, words) {
+  const list = ABSURD_UNITS[category], tier = A < 30 ? 1 : A < 60 ? 2 : 3, v = values[0];
+  let choices = list.filter(u => u[3] == tier);
+  if (tier < 3) {
+    // mild tiers stay within a sensible size range of the real amount
+    const near = choices.filter(u => Math.abs(Math.log10(v / u[2])) < (tier == 1 ? 2.5 : 4.5));
+    choices = near.length ? near : list.filter(u => u[3] <= tier)
+      .sort((a, b) => Math.abs(Math.log10(v / a[2])) - Math.abs(Math.log10(v / b[2]))).slice(0, 1);
+  } else if (rr(k + 'w') < .35) choices = list.filter(u => u[3] == 2);
+  const unit = choices[Math.floor(rr(k + 'u') * choices.length)];
+  const inUnit = values.map(x => x / unit[2]);
+  const write = vals => category == 'temp' ? words.temperature(vals[0], unit) : words.amount(vals, unit);
+  let out = write(inUnit);
+
+  // high absurdity: multiply or divide by a fixed count
+  if (A >= 55 && rr(k + 't') < (A - 50) / 55) {
+    const c1 = COUNTS[Math.floor(rr(k + 't1') * COUNTS.length)], c2 = COUNTS[Math.floor(rr(k + 't2') * COUNTS.length)], f = rr(k + 'f');
+    if (A >= 90 && f < .35 && c1 !== c2) out = `(the number of ${c1[1]} × the number of ${c2[1]}) × ${write(inUnit.map(x => x / c1[0] / c2[0]))}`;
+    else if (f < .7 || category == 'temp') out = `(the number of ${c1[1]}) × ${write(inUnit.map(x => x / c1[0]))}`;
+    else out = `${write(inUnit.map(x => x * c1[0]))} ÷ (the number of ${c1[1]})`;
+  }
+  // very high absurdity: also give it in a second unit
+  if (A >= 75 && category != 'temp' && rr(k + 'or') < .45) {
+    const others = list.filter(x => x !== unit), u2 = others[Math.floor(rr(k + 'o2') * others.length)];
+    out += ` (or ${words.amount(values.map(x => x / u2[2]), u2)})`;
+  }
+  return out;
+}
+
+/* "3 eggs" -> "three times as many eggs as there are moons orbiting Mars" */
+function countPhrase(n, name, rr, A, P, words) {
+  const NICE = { 1: 'as many', 0.5: 'half as many', 0.25: 'a quarter as many', 2: 'twice as many', 3: 'three times as many', 10: 'ten times as many' };
+  const options = [];
+  COUNTS.forEach(c => {
+    const ratio = n / c[0], nice = NICE[+ratio.toFixed(6)];
+    if (nice && (ratio == 1 || A >= 25)) options.push(`${nice} ${name} as there are ${c[1]}`);
+    else if (!nice && A >= 55) options.push(P < VAGUE_LEVEL ? `${ratio < 1 ? 'fewer' : 'more'} ${name} than there are ${c[1]}`
+      : `${words.number(ratio)} × as many ${name} as there are ${c[1]}`);
+  });
+  return options.length ? options[Math.floor(rr('cnt') * options.length)] : null;
+}
+
+/* Seconds in a time like "10 minutes" or "1 hour 35 minutes" (null if none) */
+function timeInSeconds(text) {
+  if (!text) return null;
+  const re = new RegExp(QTY.source, 'gi');
+  let total = null, m;
+  while ((m = re.exec(text))) {
+    const unit = findUnit(m[3]);
+    if (unit && unit[0] == 'time') total = (total || 0) + parseNum(m[2] || m[1]) * unit[1];
+  }
+  return total;
+}
+/* Prep, cook and total time in seconds. Missing ones are estimated. */
+function recipeTimes(meta, realIngs, steps) {
+  let prep = timeInSeconds(meta.prep), cook = timeInSeconds(meta.cook);
+  if (prep == null) prep = Math.round(Math.min(45, 5 + realIngs.length * 1.5) / 5) * 300;
+  if (cook == null) {
+    // add up the times in the steps ("per side" counts twice)
+    cook = 0;
+    steps.forEach(st => {
+      const re = new RegExp(QTY.source, 'gi');
+      let m;
+      while ((m = re.exec(st.body))) {
+        const unit = findUnit(m[3]);
+        if (unit && unit[0] == 'time') cook += parseNum(m[2] || m[1]) * unit[1] * (/per side/i.test(st.body) ? 2 : 1);
+      }
+    });
+  }
+  return { prep, cook, total: timeInSeconds(meta.total) || prep + cook };
+}
+const readableTime = s => {
+  const m = Math.max(1, Math.round(s / 60));
+  return m < 60 ? `${m} minute${m == 1 ? '' : 's'}` : `${Math.floor(m / 60)} hour${m >= 120 ? 's' : ''}${m % 60 ? ` ${m % 60} minutes` : ''}`;
+};
+
+
+/* ==========================================================================
+   Printable card and cook mode (both use the last built recipe)
+   ========================================================================== */
+
+let current = { title: '', ings: [], steps: [], meta: [], slug: 'recipe' };
+
+const cardHTML = () => `<div class="rcard"><h1>${current.title}</h1><p class="m">${current.meta.map(m => `${m[0]}: ${m[1]}`).join(' · ')}</p><div class="g"><section><h2>Ingredients</h2><ul>${current.ings.map(i => `<li>${i}</li>`).join('')}</ul></section><section><h2>Instructions</h2><ol>${current.steps.map(s => `<li>${s}</li>`).join('')}</ol></section></div><p class="f">Recipe card</p></div>`;
+function openCard() { $('pcard').innerHTML = cardHTML(); $('pcmsg').textContent = ''; $('pc').hidden = false; $('pcd').focus(); }
+$('pc1').onclick = openCard;
+$('pcx').onclick = () => { $('pc').hidden = true; };
+addEventListener('keydown', e => { if (!$('pc').hidden && e.key == 'Escape') $('pc').hidden = true; });
+$('pcd').onclick = async () => {
+  const doc = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${current.title} recipe card</title><link href="https://fonts.googleapis.com/css2?family=Lora:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet"><style>body{margin:0;background:#f1ece6;padding:24px}${$('cardcss').textContent}.p{display:block;margin:0 auto 16px;font:600 15px Inter,sans-serif;padding:10px 18px;border-radius:8px;border:0;background:#d4572a;color:#fff;cursor:pointer}@media print{body{background:#fff;padding:0}.p{display:none}.rcard{box-shadow:none;max-width:none}@page{margin:.5in}}</style></head><body><button class="p" onclick="print()">Print this card</button>${cardHTML()}</body></html>`;
+  try {
+    const downloads = await window.claude?.use?.('downloads');
+    const filename = `${current.slug}-recipe-card.html`;
+    if (downloads) await downloads.save({ filename, data: doc });
+    else {   // a normal website: save through a temporary link
+      const url = URL.createObjectURL(new Blob([doc], { type: 'text/html' }));
+      const link = Object.assign(document.createElement('a'), { href: url, download: filename });
+      document.body.append(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+    $('pcmsg').textContent = 'Saved. Open the file and press “Print this card”.';
+  } catch (e) {
+    $('pcmsg').textContent = e && e.code == 'declined' ? 'Download cancelled.' : 'Couldn’t save the file here.';
+  }
+};
+
+// screen 0 lists the ingredients, then one screen per step, then "All done"
+let cookScreen = 0;
+function drawCookMode() {
+  const n = current.steps.length, last = n + 1;
+  $('cmt').innerHTML = current.title;
+  $('cmp').style.width = (cookScreen / last * 100) + '%';
+  $('cmn').textContent = cookScreen == 0 ? 'Before you start' : cookScreen == last ? 'All done' : `Step ${cookScreen} of ${n}`;
+  $('cmtext').innerHTML = cookScreen == 0 ? `Gather your ingredients:<ul>${current.ings.map(i => `<li>${i}</li>`).join('')}</ul>`
+    : cookScreen == last ? `That’s it. Enjoy your ${current.title.toLowerCase()}.` : current.steps[cookScreen - 1];
+  $('cmb').disabled = cookScreen == 0;
+  $('cmf').textContent = cookScreen == last ? 'Finish' : cookScreen == 0 ? 'Start cooking' : 'Next';
+}
+function openCookMode() { cookScreen = 0; $('cm').hidden = false; drawCookMode(); $('cmf').focus(); }
+function closeCookMode() { $('cm').hidden = true; }
+$('cm1').onclick = openCookMode;
+$('cmx').onclick = closeCookMode;
+$('cmb').onclick = () => { if (cookScreen > 0) { cookScreen--; drawCookMode(); } };
+$('cmf').onclick = () => { if (cookScreen > current.steps.length) closeCookMode(); else { cookScreen++; drawCookMode(); } };
+addEventListener('keydown', e => {
+  if ($('cm').hidden) return;
+  if (e.key == 'Escape') closeCookMode();
+  else if (e.key == 'ArrowRight') $('cmf').click();
+  else if (e.key == 'ArrowLeft') $('cmb').click();
+});
+
+
+/* ==========================================================================
+   State, saving and share links
+   ========================================================================== */
+
+// r: recipe text, a/rd/p/b: sliders, wi: weird ingredient list, seed: Reshuffle
+let S = { r: SAMPLES[0][2], a: 65, rd: 40, p: 50, story: true, wi: false, seed: '1' };
+
+function save() {
+  try { localStorage.setItem('rrm3', JSON.stringify(S)); } catch (_) {}
+  clearTimeout(save.timer);
+  save.timer = setTimeout(writeHash, 500);
+}
+
+// The whole version lives in the page address: #r2-{a}-{rd}-{p}-{b}-{flags}-{seed}-s{recipe}
+// e.g. #r2-65-40-50-35-0-1234-s0. Flag bit 1 is the weird ingredient list.
+// Older links (#r-, without the backstory) still open.
+const ART = location.href.split('#')[0];
+let lastHash = '';
+function makeHash() {
+  const recipe = Math.max(0, SAMPLES.findIndex(x => x[2] == S.r)), flags = S.wi ? 1 : 0;
+  return `r2-${S.a}-${S.rd}-${S.p}-${S.story ? 100 : 0}-${flags.toString(16)}-${String(S.seed).replace(/[^a-z0-9]/gi, '') || '1'}-s${recipe}`;
+}
+function writeHash() {
+  const h = makeHash();
+  if (location.hash.slice(1) !== h) { lastHash = h; location.replace('#' + h); }
+}
+function readHash() {
+  const m = location.hash.slice(1).match(/^r(2?)-(\d+)-(\d+)-(\d+)-(?:(\d+)-)?([0-9a-f])-([a-z0-9]+)-s(\d+)$/i);
+  if (!m || !!m[1] != (m[5] != null)) return false;   // r2 links have a backstory number, r links don't
+  const recipe = SAMPLES[+m[8]];
+  if (!recipe) return false;
+  S = { ...S, r: recipe[2], a: +m[2], rd: +m[3], p: +m[4], story: m[1] ? +m[5] >= 5 : false, wi: !!(parseInt(m[6], 16) & 1), seed: m[7] };
+  lastHash = m[0];
+  return true;
+}
+addEventListener('hashchange', () => { if (location.hash.slice(1) !== lastHash && readHash()) { fill(); sync(); } });
+
+
+/* ==========================================================================
+   Controls
+   ========================================================================== */
+
+let category = 'Breakfast';
+const shortTime = text => {
+  const line = k => (text.match(new RegExp('^' + k + ' time:(.*)$', 'im')) || [0, ''])[1];
+  const m = Math.round(((timeInSeconds(line('prep')) || 0) + (timeInSeconds(line('cook')) || 0)) / 60);
+  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} hr${m % 60 ? ` ${m % 60} min` : ''}`;
+};
+function drawPicker() {
+  $('cats').innerHTML = CATEGORIES.map(c => `<button type="button" class="cat" role="tab" data-c="${c}" aria-selected="${c == category}">${c}</button>`).join('');
+  $('samples').innerHTML = SAMPLES.map((s, i) => [s, i]).filter(([s]) => s[1] == category)
+    .map(([s, i]) => `<li><button type="button" class="rl" data-i="${i}" aria-pressed="${s[2] == S.r}">${s[2].split('\n')[0]}<small>${shortTime(s[2])}</small></button></li>`).join('');
+}
+
+// read the controls into S, then rebuild
+function sync() {
+  const chosen = SAMPLES.findIndex(x => x[2] == S.r);
+  if (chosen >= 0 && SAMPLES[chosen][1] != category) { category = SAMPLES[chosen][1]; drawPicker(); }
+  document.querySelectorAll('.rl').forEach(b => b.setAttribute('aria-pressed', SAMPLES[+b.dataset.i][2] == S.r));
+  S.wi = $('wi').checked;
+  S.story = $('story').checked;
+  SLIDERS.forEach(s => {
+    const v = +$('s_' + s[0]).value;
+    S[STATE_KEY[s[0]]] = v;
+    $('v_' + s[0]).textContent = sliderLabel(s, v);
+  });
+  build();
+  save();
+}
+// put S into the controls
+function fill() {
+  $('wi').checked = !!S.wi;
+  $('story').checked = !!S.story;
+  SLIDERS.forEach(s => { $('s_' + s[0]).value = S[STATE_KEY[s[0]]]; });
+}
+
+$('sliders').innerHTML = SLIDERS.map(s => `<div class="sl"><div><label for="s_${s[0]}">${s[1]}</label><span id="v_${s[0]}"></span></div><small>${s[2]}</small><input type="range" id="s_${s[0]}" min="0" max="100" step="1"></div>`).join('');
+$('presets').innerHTML = PRESETS.map((p, i) => `<button type="button" data-p="${i}">${p[0]}</button>`).join('');
+drawPicker();
+
+addEventListener('input', e => { if (e.target.closest('.ctl')) sync(); });
+$('story').addEventListener('change', sync);
+// "Jump to recipe" and "comments" buttons on the fake page
+$('site').addEventListener('click', e => {
+  if (e.target.id == 'morec') return showMoreComments(current.name);
+  const b = e.target.closest('[data-jump]');
+  if (b) $(b.dataset.jump).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+});
+$('cats').addEventListener('click', e => { const b = e.target.closest('.cat'); if (!b) return; category = b.dataset.c; drawPicker(); });
+$('samples').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.r = SAMPLES[+b.dataset.i][2]; sync(); });
+$('presets').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  PRESETS[+b.dataset.p][1].forEach((v, i) => { $('s_' + SLIDERS[i][0]).value = v; });
+  sync();
+});
+$('shuffle').addEventListener('click', () => { S.seed = String(Math.random()).slice(2, 10); build(); save(); });
+const toast = (text, ms) => { $('toast').textContent = text; setTimeout(() => $('toast').textContent = '', ms); };
+$('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('rc').innerText); toast('Copied the recipe card.', 2500); }
+  catch (_) { toast('Copy was blocked here: select the card text instead.', 2500); }
+});
+$('link').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(ART + '#' + makeHash()); toast('Link copied. It opens this exact version.', 4000); }
+  catch (_) { toast('Copy was blocked here. The page address already points to this version.', 4000); }
+});
+
+function start(data) {
+  try {
+    const saved = JSON.parse(localStorage.getItem('rrm3') || 'null');
+    if (saved && typeof saved.r == 'string') S = { ...S, ...saved };
+  } catch (_) {}
+  if (data && typeof data.r == 'string') S = { ...S, ...data };
+  // left over from older versions: S.x, and the old 0-100 Backstory slider S.b
+  if ('b' in S) S.story = +S.b >= 5;
+  delete S.x; delete S.b;
+  if (!SAMPLES.some(x => x[2] == S.r)) S.r = SAMPLES[0][2];
+  readHash();
+  fill();
+  sync();
+}
+
+window.claude?.hot?.snapshot?.(() => S);
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
