@@ -134,7 +134,7 @@ header.nav{border-bottom:0}
 .foot{max-width:1100px;margin:auto;border-top:1px solid #eee9e3;padding:18px clamp(16px,4vw,44px);font-size:13px;color:#8a837b;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
 mark{background:none;color:inherit}
 </style>
-<!-- the printable card; these styles are also copied into the downloaded file -->
+<!-- the printable card shown on screen -->
 <style id="cardcss">.rcard{background:#fff;color:#2a2724;max-width:760px;margin:0 auto;border-radius:10px;border-top:12px solid #d4572a;box-shadow:0 10px 30px #0003;padding:26px 30px 22px;font:13.5px/1.5 Inter,system-ui,sans-serif}
 .rcard h1{font:700 28px/1.1 Lora,Georgia,serif;margin:0 0 6px}
 .rcard .m{color:#6f6962;font-size:13px;margin:0 0 14px;padding-bottom:12px;border-bottom:2px dashed #ead9cc}
@@ -167,7 +167,7 @@ mark{background:none;color:inherit}
 <div id="toast"></div>
 </aside>
 <div id="pc" hidden role="dialog" aria-modal="true" aria-label="Printable recipe card">
-<div class="pctop"><button type="button" class="go" id="pcd">Download printable card</button><button type="button" id="pcx">Close</button><span id="pcmsg"></span></div>
+<div class="pctop"><button type="button" class="go" id="pcd">Download PDF</button><button type="button" id="pcx">Close</button><span id="pcmsg"></span></div>
 <div class="pcwrap"><div id="pcard"></div></div>
 </div>
 <div id="cm" hidden role="dialog" aria-modal="true" aria-labelledby="cmt">
@@ -2178,19 +2178,150 @@ function openCard() { $('pcard').innerHTML = cardHTML(); $('pcmsg').textContent 
 $('pc1').onclick = openCard;
 $('pcx').onclick = () => { $('pc').hidden = true; };
 addEventListener('keydown', e => { if (!$('pc').hidden && e.key == 'Escape') $('pc').hidden = true; });
+/* ==========================================================================
+   The recipe card as a PDF, made right here with no library: US Letter pages
+   in the PDF's built-in fonts (Helvetica and Times), which every PDF reader has.
+   ========================================================================== */
+
+// character widths (in 1/1000 of the font size) for " " to "~", from the fonts' metrics
+const PDF_WIDTHS = {
+  regular: [278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556,
+    556, 556, 556, 556, 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833,
+    722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500, 556, 556,
+    278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584],
+  bold: [278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556,
+    556, 556, 556, 333, 333, 584, 584, 584, 611, 975, 722, 722, 722, 722, 667, 611, 778, 722, 278, 556, 722, 611, 833, 722,
+    778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 333, 278, 333, 584, 556, 333, 556, 611, 556, 611, 556, 333,
+    611, 611, 278, 278, 556, 278, 889, 611, 611, 611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500, 389, 280, 389, 584],
+};
+// the PDF fonts use the Windows character set: curly quotes and dashes have their own codes there
+const PDF_CODES = { '‘': 0x91, '’': 0x92, '“': 0x93, '”': 0x94, '•': 0x95, '–': 0x96, '—': 0x97, '…': 0x85, '™': 0x99, '€': 0x80 };
+const PDF_SWAPS = { '≈': '~', '→': '->', '←': '<-', '≤': '<=', '≥': '>=', '−': '-', '\u00a0': ' ', '\u2009': ' ', '\u202f': ' ' };
+const pdfCode = ch => PDF_CODES[ch] ?? (ch.charCodeAt(0) < 256 ? ch.charCodeAt(0) : null);
+// "10⁻¹⁷" -> "10^-17": most superscript characters aren't in the PDF fonts
+const PDF_SUPERSCRIPT = '⁰¹²³⁴⁵⁶⁷⁸⁹⁻';
+const pdfClean = text => [...text.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+/g, m => '^' + [...m].map(ch => '0123456789-'[PDF_SUPERSCRIPT.indexOf(ch)]).join(''))].map(ch => PDF_SWAPS[ch] ?? (pdfCode(ch) == null ? '?' : ch)).join('');
+// a string for the page, with ( ) \ escaped and everything outside plain ASCII as an octal code
+const pdfString = text => '(' + [...text].map(ch => {
+  const c = pdfCode(ch);
+  return ch == '(' || ch == ')' || ch == '\\' ? '\\' + ch : c < 32 || c > 126 ? '\\' + c.toString(8).padStart(3, '0') : ch;
+}).join('') + ')';
+const pdfWidth = (text, font, size) => [...text].reduce((w, ch) => {
+  const c = ch.charCodeAt(0);
+  // Times Bold is a little narrower than Helvetica Bold
+  const table = font == 'regular' ? PDF_WIDTHS.regular : PDF_WIDTHS.bold, scale = font == 'serif' ? .93 : 1;
+  return w + (c >= 32 && c <= 126 ? table[c - 32] : 556) * scale;
+}, 0) * size / 1000;
+// break text into lines no wider than width (a word too long for a line is cut)
+function pdfWrap(text, font, size, width) {
+  const lines = [];
+  let line = '';
+  for (let word of text.split(/\s+/).filter(Boolean)) {
+    while (pdfWidth(word, font, size) > width) {
+      let cut = word.length - 1;
+      while (cut > 1 && pdfWidth(word.slice(0, cut), font, size) > width) cut--;
+      if (line) { lines.push(line); line = ''; }
+      lines.push(word.slice(0, cut));
+      word = word.slice(cut);
+    }
+    const next = line ? line + ' ' + word : word;
+    if (pdfWidth(next, font, size) > width && line) { lines.push(line); line = word; } else line = next;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+// the text of a bit of the page's HTML, without running anything in it
+const htmlText = html => new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html').body.textContent.replace(/\s+/g, ' ').trim();
+
+function recipePDF() {
+  const W = 612, H = 792, M = 54, BOTTOM = 64;
+  const ORANGE = '0.831 0.341 0.165', INK = '0.165 0.153 0.141', GRAY = '0.44 0.41 0.38';
+  const FONT = { regular: 'F1', bold: 'F2', serif: 'F3' };
+  const pages = [];
+  let ops, y;
+  const newPage = () => {
+    ops = [];
+    pages.push(ops);
+    ops.push(`${ORANGE} rg 0 ${H - 14} ${W} 14 re f`);
+    y = H - 64;
+  };
+  const text = (str, x, font, size, color) => ops.push(`BT /${FONT[font]} ${size} Tf ${color} rg ${x.toFixed(2)} ${y.toFixed(2)} Td ${pdfString(str)} Tj ET`);
+  // makes room for a block, starting a new page if it doesn't fit
+  const room = height => { if (y - height < BOTTOM) newPage(); };
+
+  const title = pdfClean(htmlText(current.title));
+  const meta = pdfClean(current.meta.map(m => `${htmlText(m[0])}: ${htmlText(m[1])}`).join('  ·  '));
+  newPage();
+  for (const line of pdfWrap(title, 'serif', 28, W - 2 * M)) { text(line, M, 'serif', 28, INK); y -= 32; }
+  y -= 2;
+  for (const line of pdfWrap(meta, 'regular', 10.5, W - 2 * M)) { text(line, M, 'regular', 10.5, GRAY); y -= 14; }
+  y -= 4;
+  ops.push(`0.92 0.85 0.8 RG 1.5 w [4 3] 0 d ${M} ${y} m ${W - M} ${y} l S [] 0 d`);
+  y -= 30;
+
+  const heading = label => { room(60); text(label, M, 'serif', 17, ORANGE); y -= 22; };
+  heading('Ingredients');
+  for (const ing of current.ings) {
+    const lines = pdfWrap(pdfClean(htmlText(ing)), 'regular', 11.5, W - 2 * M - 18);
+    room(lines.length * 15.5);
+    ops.push(`${ORANGE} rg ${M + 2} ${y + 2.5} 4 4 re f`);
+    for (const line of lines) { text(line, M + 16, 'regular', 11.5, INK); y -= 15.5; }
+    y -= 3;
+  }
+  y -= 16;
+  heading('Instructions');
+  current.steps.forEach((step, k) => {
+    const lines = pdfWrap(pdfClean(htmlText(step)), 'regular', 11.5, W - 2 * M - 30);
+    room(Math.min(lines.length, 3) * 15.5);
+    text(`${k + 1}.`, M, 'bold', 11.5, ORANGE);
+    for (const line of lines) { room(15.5); text(line, M + 28, 'regular', 11.5, INK); y -= 15.5; }
+    y -= 7;
+  });
+
+  // footer on every page
+  pages.forEach((page, k) => {
+    page.push(`BT /F1 8.5 Tf ${GRAY} rg ${M} 34 Td ${pdfString('Home Kitchen recipe card')} Tj ET`);
+    if (pages.length > 1) {
+      const label = `Page ${k + 1} of ${pages.length}`;
+      page.push(`BT /F1 8.5 Tf ${GRAY} rg ${(W - M - pdfWidth(label, 'regular', 8.5)).toFixed(2)} 34 Td ${pdfString(label)} Tj ET`);
+    }
+  });
+
+  // the file: catalog, page list, 3 fonts, then a page and its drawing for each page
+  const objects = [];
+  const add = body => objects.push(body) && objects.length;
+  add('<< /Type /Catalog /Pages 2 0 R >>');
+  add(null);   // the page list, filled in below
+  for (const base of ['Helvetica', 'Helvetica-Bold', 'Times-Bold']) add(`<< /Type /Font /Subtype /Type1 /BaseFont /${base} /Encoding /WinAnsiEncoding >>`);
+  const kids = pages.map(page => {
+    const stream = page.join('\n');
+    const content = add(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
+    return add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents ${content} 0 R >>`);
+  });
+  objects[1] = `<< /Type /Pages /Kids [${kids.map(k => k + ' 0 R').join(' ')}] /Count ${kids.length} >>`;
+  const info = add(`<< /Title ${pdfString(title + ' recipe card')} /Producer (Home Kitchen) >>`);
+  let pdf = '%PDF-1.4\n';
+  const offsets = objects.map((body, i) => { const at = pdf.length; pdf += `${i + 1} 0 obj\n${body}\nendobj\n`; return at; });
+  const xref = pdf.length;
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('')}`;
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R /Info ${info} 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  // every character above is plain ASCII, so each one is one byte
+  return new TextEncoder().encode(pdf);
+}
+
 $('pcd').onclick = async () => {
-  const doc = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${current.title} recipe card</title><link href="https://fonts.googleapis.com/css2?family=Lora:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet"><style>body{margin:0;background:#f1ece6;padding:24px}${$('cardcss').textContent}.p{display:block;margin:0 auto 16px;font:600 15px Inter,sans-serif;padding:10px 18px;border-radius:8px;border:0;background:#d4572a;color:#fff;cursor:pointer}@media print{body{background:#fff;padding:0}.p{display:none}.rcard{box-shadow:none;max-width:none}@page{margin:.5in}}</style></head><body><button class="p" onclick="print()">Print this card</button>${cardHTML()}</body></html>`;
   try {
+    const data = recipePDF();
+    const filename = `${current.slug}-recipe-card.pdf`;
     const downloads = await window.claude?.use?.('downloads');
-    const filename = `${current.slug}-recipe-card.html`;
-    if (downloads) await downloads.save({ filename, data: doc });
+    if (downloads) await downloads.save({ filename, data });
     else {   // a normal website: save through a temporary link
-      const url = URL.createObjectURL(new Blob([doc], { type: 'text/html' }));
+      const url = URL.createObjectURL(new Blob([data], { type: 'application/pdf' }));
       const link = Object.assign(document.createElement('a'), { href: url, download: filename });
       document.body.append(link); link.click(); link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
-    $('pcmsg').textContent = 'Saved. Open the file and press “Print this card”.';
+    $('pcmsg').textContent = 'Saved as a PDF.';
   } catch (e) {
     $('pcmsg').textContent = e && e.code == 'declined' ? 'Download cancelled.' : 'Couldn’t save the file here.';
   }
