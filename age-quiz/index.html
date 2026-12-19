@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guess your age quiz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#16131a);--ink:light-dark(#1d1a22,#f3eff7);--soft:light-dark(#6c6574,#b3abbd);--line:light-dark(#ece7f0,#2e2935);--sun:light-dark(#ffd23f,#e0b52a);--sunink:#1d1a22;--pink:light-dark(#e0218a,#ff5cb0);--card:light-dark(#faf7fc,#211d27);--tile:light-dark(#fff,#2a2530)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+a{color:inherit}
+
+/* site header */
+.top{background:var(--sun);color:var(--sunink)}
+.bar{max-width:1100px;margin:auto;padding:12px clamp(16px,4vw,40px);display:flex;align-items:center;justify-content:space-between;gap:8px 20px;flex-wrap:wrap}
+.logo{font-weight:800;font-size:26px;letter-spacing:-.5px;display:flex;align-items:center;gap:8px}
+.logo svg{width:32px;height:32px}
+.links{display:flex;flex-wrap:wrap;gap:4px 18px;font-weight:500;font-size:15px}
+.links span{padding:6px 0}
+
+/* article */
+main{max-width:760px;margin:auto;padding:26px clamp(16px,4vw,40px) 60px}
+.tag{display:inline-block;background:var(--pink);color:#fff;font-weight:600;font-size:13px;border-radius:999px;padding:3px 12px}
+h1{font-size:clamp(32px,5.4vw,50px);line-height:1.05;font-weight:800;letter-spacing:-1px;margin:12px 0 10px}
+.dek{font-size:18px;color:var(--soft);margin:0 0 12px}
+.by{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--soft);margin-bottom:18px}
+.by b{color:var(--ink);font-weight:600}
+.hero{display:block;width:100%;height:auto;border-radius:18px;margin-bottom:22px}
+
+/* the quiz */
+.quiz{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:clamp(18px,4vw,30px)}
+.prog{display:flex;justify-content:space-between;font-size:14px;font-weight:600;color:var(--soft);margin-bottom:8px}
+.track{height:10px;border-radius:999px;background:var(--line);overflow:hidden;margin-bottom:22px}
+.track i{display:block;height:100%;background:var(--pink);border-radius:999px;transition:width .3s}
+.q{font-size:clamp(22px,3.4vw,28px);font-weight:800;line-height:1.15;margin:0 0 6px}
+.hint{color:var(--soft);margin:0 0 18px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tile{min-height:96px;border:2px solid var(--line);border-radius:16px;background:var(--tile);font-weight:600;font-size:17px;padding:14px;text-align:center;display:grid;place-items:center;gap:6px;transition:transform .12s,border-color .12s}
+.tile:hover{border-color:var(--pink);transform:translateY(-2px)}
+.tile[aria-pressed=true]{border-color:var(--pink);background:color-mix(in srgb,var(--pink) 12%,var(--tile))}
+.tile svg{width:44px;height:44px}
+.go{background:var(--pink);color:#fff;border:0;border-radius:14px;font-weight:600;font-size:17px;padding:12px 26px;min-height:56px}
+.go:disabled{opacity:.45;cursor:default}
+.err{color:var(--pink);font-weight:600;min-height:24px;margin:8px 0 0}
+.gate{max-width:460px}
+.gt{font-size:22px;font-weight:600;margin:0 0 4px}
+.gf{display:grid;gap:4px;margin-top:14px}
+.gf label{font-size:14px;font-weight:600}
+.gf input{font-size:17px;padding:10px 14px;min-height:48px;border:1px solid var(--line);border-radius:10px;background:var(--tile)}
+.gf input:focus{border-color:var(--pink);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--pink) 25%,transparent)}
+.gate .go{margin-top:6px;min-height:48px;font-size:16px}
+.fine{font-size:12.5px;color:var(--soft);margin:12px 0 0;line-height:1.45}
+.back{background:none;border:0;color:var(--soft);font-weight:600;padding:10px 0;margin-top:10px;min-height:44px}
+
+/* the analysis */
+.think{text-align:center;padding:24px 0}
+.dots{display:flex;justify-content:center;gap:10px;margin-bottom:18px}
+.dots i{width:14px;height:14px;border-radius:50%;background:var(--pink);animation:bob 1s infinite ease-in-out}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes bob{50%{transform:translateY(-10px);opacity:.5}}
+.step{font-size:20px;font-weight:600;min-height:64px}
+
+/* the result */
+.res{text-align:center}
+.res .hi{font-size:20px;font-weight:600;margin:0}
+.age{font-size:clamp(90px,22vw,160px);line-height:1;font-weight:800;color:var(--pink);letter-spacing:-4px;margin:6px 0}
+.res .sub{color:var(--soft);margin:0 auto 6px;max-width:44ch}
+.conf{display:inline-block;background:var(--sun);color:var(--sunink);font-weight:800;border-radius:999px;padding:4px 14px;margin:8px 0 22px}
+.acts{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:22px}
+.ghost{background:var(--tile);border:2px solid var(--line);border-radius:14px;font-weight:600;padding:10px 20px;min-height:52px}
+.facts{text-align:start;border-top:1px solid var(--line);padding-top:18px;margin-top:18px}
+.facts h2{font-size:20px;margin:0 0 4px}
+.facts>p{color:var(--soft);margin:0 0 14px;font-size:15px}
+.fgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media(max-width:700px){.fgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.fact{background:var(--tile);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.fact b{display:block;font-size:26px;font-weight:800;color:var(--pink);line-height:1.1}
+.fact span{display:block;font-size:14px;margin-top:4px}
+.fact small{display:block;font-size:12.5px;color:var(--soft);margin-top:2px}
+.toast{min-height:22px;font-size:14px;color:var(--soft);margin-top:8px}
+
+/* more quizzes */
+.more{margin-top:44px}
+.more h2,.comments h2{font-size:24px;font-weight:800;margin:0 0 14px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.mq{border-radius:16px;padding:16px;min-height:130px;display:flex;flex-direction:column;justify-content:space-between;color:#1d1a22;font-weight:800;font-size:18px;line-height:1.2}
+.mq small{font-weight:500;font-size:13px;opacity:.75}
+
+/* comments */
+.comments{margin-top:44px}
+.comments .count{color:var(--soft);font-size:14px;margin:-8px 0 12px}
+.comments ol{list-style:none;margin:0;padding:0}
+.comments li{border-top:1px solid var(--line);padding:14px 0}
+.who{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;font-size:14px;color:var(--soft)}
+.who b{color:var(--ink);font-size:15px}
+.comments li p{margin:4px 0 0}
+.likes{font-size:13px;color:var(--soft);font-weight:600;margin-top:6px}
+
+footer{background:var(--sun);color:var(--sunink)}
+footer div{max-width:1100px;margin:auto;padding:22px clamp(16px,4vw,40px);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:14px;font-weight:500}
+@media(max-width:520px){.tiles{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tile{min-height:84px;font-size:15.5px}}
+@media(prefers-reduced-motion:reduce){.dots i{animation:none}.track i,.tile{transition:none}}
+</style>
+</head>
+<body>
+<header class="top"><div class="bar">
+<div class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#e0218a"/><path d="M11.5 12.5a4.5 4.5 0 1 1 6.6 4c-1.4.8-2.1 1.6-2.1 3.2v.8" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="16" cy="24.5" r="1.9" fill="#fff"/></svg>QuizNook</div>
+<nav class="links" aria-label="Sections"><span>Trending</span><span>Personality</span><span>Trivia</span><span>Food</span><span>About</span></nav>
+</div></header>
+
+<main>
+<span class="tag">Personality</span>
+<h1>Can We Guess Your Age From 10 Simple Questions?</h1>
+<p class="dek">Our algorithm has never been wrong. Not once. Scientists can’t explain it.</p>
+<div class="by"><span>By <b>the QuizNook team</b></span><span id="updated"></span><span>2,418,306 people took this quiz</span></div>
+
+<svg class="hero" viewBox="0 0 800 340" role="img" aria-label="A birthday cake with a question mark candle">
+<rect width="800" height="340" fill="#7b3fe4"/>
+<circle cx="120" cy="70" r="90" fill="#8f57ee"/><circle cx="700" cy="290" r="120" fill="#6a30d0"/>
+<g fill="#ffd23f"><circle cx="90" cy="250" r="7"/><circle cx="210" cy="60" r="5"/><circle cx="640" cy="70" r="8"/><circle cx="720" cy="150" r="5"/><circle cx="560" cy="40" r="4"/><circle cx="160" cy="300" r="4"/></g>
+<g fill="#ff5cb0"><rect x="60" y="120" width="14" height="14" rx="3" transform="rotate(20 67 127)"/><rect x="680" y="210" width="16" height="16" rx="3" transform="rotate(-15 688 218)"/><rect x="250" y="270" width="12" height="12" rx="3" transform="rotate(35 256 276)"/><rect x="600" y="140" width="12" height="12" rx="3"/></g>
+<ellipse cx="400" cy="300" rx="190" ry="22" fill="#5a26b5"/>
+<rect x="250" y="200" width="300" height="96" rx="14" fill="#ff5cb0"/>
+<path d="M250 222c25 22 50 22 75 0s50 22 75 0 50 22 75 0 50 22 75 0v-8c0-8-6-14-14-14H264c-8 0-14 6-14 14z" fill="#fff"/>
+<rect x="290" y="150" width="220" height="56" rx="12" fill="#ffd23f"/>
+<path d="M290 166c18 14 37 14 55 0s37 14 55 0 37 14 55 0 37 14 55 0v-4c0-7-5-12-12-12H302c-7 0-12 5-12 12z" fill="#fff"/>
+<g fill="#fff" opacity=".85"><circle cx="300" cy="260" r="6"/><circle cx="360" cy="270" r="6"/><circle cx="440" cy="258" r="6"/><circle cx="500" cy="272" r="6"/></g>
+<path d="M380 82a20 20 0 1 1 29 18c-6 4-9 7-9 14v6" stroke="#fff" stroke-width="12" fill="none" stroke-linecap="round"/>
+<circle cx="400" cy="140" r="7" fill="#fff"/>
+<path d="M400 34c10 12 12 22 0 30c-12-8-10-18 0-30z" fill="#ffd23f"/>
+</svg>
+
+<section class="quiz" id="quiz" aria-live="polite"></section>
+
+<section class="more" aria-label="More quizzes">
+<h2>More quizzes you’ll love</h2>
+<div class="cards">
+<div class="mq" style="background:#ffd23f">Which Kitchen Utensil Are You?<small>Personality · 8 questions</small></div>
+<div class="mq" style="background:#9fe3c1">Pick Some Snacks and We’ll Guess Your Favorite Snack<small>Food · 6 questions</small></div>
+<div class="mq" style="background:#ffb3d9">Can We Guess Your Height? (We’ll Ask for It)<small>Personality · 2 questions</small></div>
+</div>
+</section>
+
+<section class="comments" id="comments" aria-label="Comments">
+<h2>Comments</h2>
+<p class="count">Showing 8 of 14,206</p>
+<ol id="clist"></ol>
+</section>
+</main>
+
+<footer><div><span>© 2026 QuizNook. For entertainment only.</span><span>Quizzes · Newsletter · Contact</span></div></footer>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const YEAR = new Date().getFullYear();
+$('updated').textContent = 'Updated ' + new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+
+// little drawings for some answer tiles
+const ICON = {
+  cloud: '<svg viewBox="0 0 48 48"><path d="M14 36h22a8 8 0 0 0 0-16 11 11 0 0 0-21-2 9 9 0 0 0-1 18z" fill="#cfd8ff"/></svg>',
+  storm: '<svg viewBox="0 0 48 48"><path d="M14 30h22a8 8 0 0 0 0-16 11 11 0 0 0-21-2 9 9 0 0 0-1 18z" fill="#7d84a3"/><path d="M24 30l-5 9h5l-3 7 9-11h-5l3-5z" fill="#ffd23f"/></svg>',
+  wisp: '<svg viewBox="0 0 48 48"><path d="M6 20c10-6 22 6 36-2M10 30c8-4 18 4 30-1" stroke="#a9b7f0" stroke-width="4" fill="none" stroke-linecap="round"/></svg>',
+  dog: '<svg viewBox="0 0 48 48"><path d="M10 34h26a7 7 0 0 0 1-14 10 10 0 0 0-19-3 8 8 0 0 0-8 17z" fill="#cfd8ff"/><path d="M14 18l-4-6 7 3M30 16l5-6-1 7" fill="#cfd8ff"/><circle cx="20" cy="24" r="1.6" fill="#555"/><circle cx="29" cy="24" r="1.6" fill="#555"/></svg>',
+  dot: c => `<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="16" fill="${c}"/></svg>`,
+  door: (c, open) => `<svg viewBox="0 0 48 48"><rect x="12" y="6" width="24" height="38" rx="2" fill="#3b3442"/>${open ? `<path d="M12 6l16 4v36l-16-2z" fill="${c}"/><circle cx="25" cy="27" r="1.8" fill="#ffd23f"/>` : `<rect x="12" y="6" width="24" height="38" rx="2" fill="${c}"/><circle cx="31" cy="26" r="1.8" fill="#ffd23f"/>`}</svg>`,
+  potato: '<svg viewBox="0 0 48 48"><path d="M10 26c-2-9 6-16 15-15s15 5 14 13-7 14-16 13S11 33 10 26z" fill="#c9995b"/><g fill="#a77a42"><circle cx="19" cy="20" r="1.6"/><circle cx="30" cy="27" r="1.4"/><circle cx="24" cy="32" r="1.2"/><circle cx="33" cy="18" r="1.1"/></g></svg>',
+};
+
+// The 10 quiz questions: [question, hint, answers], answers are [text, icon].
+// None of them count. The age comes from the "age check" before the quiz.
+const QUESTIONS = [
+  ['Pick a sandwich.', 'Go with your gut.', [['Grilled cheese'], ['A BLT'], ['Peanut butter and jelly'], ['Just bread, folded']]],
+  ['How do you feel about Tuesdays?', '', [['I love them'], ['No strong feelings'], ['They know what they did'], ['What’s a Tuesday?']]],
+  ['Pick a color that isn’t blue.', '', [['Red', ICON.dot('#e8443a')], ['Green', ICON.dot('#2fae66')], ['Blue', ICON.dot('#3a6bff')], ['Beige', ICON.dot('#e2d3b5')]]],
+  ['Which door would you open?', 'There are no wrong answers. Probably.', [['The red one', ICON.door('#e8443a')], ['The green one', ICON.door('#2fae66')], ['The one that’s slightly open', ICON.door('#c9a66b', true)], ['I would knock first', ICON.door('#8a7fa0')]]],
+  ['What noise do you make when you sit down?', 'Be honest. We can hear you.', [['“Oof”'], ['“Ahh”'], ['A small sigh'], ['None, I am silent like a cat']]],
+  ['Choose a vegetable to be friends with.', '', [['Carrot'], ['Broccoli'], ['Potato'], ['Tomato (technically a fruit)']]],
+  ['How would you describe this potato?', '', [['Handsome', ICON.potato], ['Reliable', ICON.potato], ['A little lumpy', ICON.potato], ['It’s a potato', ICON.potato]]],
+  ['How many browser tabs do you have open right now?', '', [['1 to 5'], ['6 to 20'], ['21 to 100'], ['I’m afraid to check']]],
+  ['Pick a cloud.', '', [['Fluffy', ICON.cloud], ['Stormy', ICON.storm], ['Wispy', ICON.wisp], ['The one that looks like a dog', ICON.dog]]],
+  ['Last question: which way does the toilet paper go?', 'This one is very important for completely unrelated reasons.', [['Over'], ['Under'], ['On the counter, next to the holder'], ['I don’t think about it, and I’m at peace']]],
+];
+const N = QUESTIONS.length;
+
+// what the "algorithm" pretends to do while it thinks
+const THINKING = ['Analyzing your sandwich preference…', 'Consulting our Tuesday database…', 'Measuring the emotional weight of beige…',
+  'Interviewing the potato…', 'Weighing over against under…', 'Cross-referencing 14 million clouds…', 'Subtracting {year} from {now}…', 'Double-checking the subtraction…', 'Done!'];
+
+// q: 'gate' (the age check), 0 to 9 (a question), 'think' or 'done'
+let st = { q: 'gate', name: '', year: '', answers: [] };
+
+// moved: true when the viewer just answered, so focus follows them to the next step
+function draw(moved) {
+  const box = $('quiz');
+  if (st.q == 'gate') drawGate(box);
+  else if (st.q == 'think') return drawThinking(box);
+  else if (st.q == 'done') return drawResult(box);
+  else {
+    const [question, hint, answers] = QUESTIONS[st.q];
+    box.innerHTML = `<div class="prog"><span>Question ${st.q + 1} of ${N}</span><span>${Math.round(st.q / N * 100)}% done</span></div>
+      <div class="track"><i style="width:${st.q / N * 100}%"></i></div>
+      <h2 class="q">${esc(question)}</h2><p class="hint">${esc(hint)}</p>
+      <div class="tiles">${answers.map(([text, icon], i) => `<button type="button" class="tile" data-a="${i}" aria-pressed="${st.answers[st.q] === i}">${icon || ''}<span>${text}</span></button>`).join('')}</div>
+      <button type="button" class="back" id="back">← Back</button>`;
+  }
+  if (moved) (box.querySelector('input') || box.querySelector('.tile'))?.focus({ preventScroll: true });
+}
+
+// looks like the dull age check lots of sites show before you can continue
+function drawGate(box) {
+  box.innerHTML = `<form class="gate" id="gate" novalidate>
+    <h2 class="gt">Quick check before you start</h2>
+    <p class="hint">Some quizzes on QuizNook have age requirements. Please confirm a few details to continue.</p>
+    <div class="gf"><label for="gname">First name</label><input id="gname" maxlength="40" autocomplete="given-name" value="${esc(st.name)}"></div>
+    <div class="gf"><label for="gyear">Year of birth</label><input id="gyear" inputmode="numeric" maxlength="4" placeholder="YYYY" value="${esc(st.year)}"></div>
+    <p class="err" id="err"></p>
+    <button class="go" type="submit">Start quiz</button>
+    <p class="fine">We use this to show you quizzes that are right for you. It stays on your device and isn’t sent anywhere.</p></form>`;
+}
+
+function drawThinking(box) {
+  box.innerHTML = `<div class="think"><div class="dots"><i></i><i></i><i></i></div><p class="step" id="step"></p>
+    <div class="track"><i id="tp" style="width:0"></i></div></div>`;
+  const fast = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let k = 0;
+  const tick = () => {
+    if (st.q != 'think') return;
+    $('step').textContent = THINKING[k].replace('{year}', st.year).replace('{now}', YEAR);
+    $('tp').style.width = ((k + 1) / THINKING.length * 100) + '%';
+    if (++k < THINKING.length) setTimeout(tick, fast ? 250 : 650);
+    else setTimeout(() => { st.q = 'done'; draw(); save(); }, fast ? 300 : 700);
+  };
+  tick();
+}
+
+/* Fun extras on the result. Only the birth year is known, so everything is
+   worked out from whole years and shown as "about". */
+const isLeap = y => y % 4 == 0 && (y % 100 != 0 || y % 400 == 0);
+const whole = n => Math.round(n).toLocaleString('en-US');
+const compact = n => new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
+function funFacts(year, age) {
+  const days = age * 365.25;
+  // Feb 29ths strictly between the birth year and this year, plus this year's if it has passed
+  let leap = 0;
+  for (let y = year + 1; y < YEAR; y++) if (isLeap(y)) leap++;
+  const today = new Date();
+  if (isLeap(YEAR) && (today.getMonth() > 1)) leap++;
+  return [
+    [whole(age * 52.18), 'Tuesdays lived through', 'You know what they did.'],
+    [whole(age), `trip${age == 1 ? '' : 's'} around the Sun`, 'About 940 million km each.'],
+    [whole(age * 7), 'in dog years', 'Using the classic 7× rule.'],
+    [whole(days / 29.53), 'full moons', 'One every 29.5 days.'],
+    [compact(days * 24 * 60 * 70), 'heartbeats', 'At about 70 a minute.'],
+    // a third of your life, in months while that's under 2 years
+    age / 3 < 2 ? [whole(age * 4), `month${age * 4 == 1 ? '' : 's'} asleep`, 'If you get your 8 hours.']
+      : [whole(age / 3), 'years asleep', 'If you get your 8 hours.'],
+    [whole(leap), `leap day${leap == 1 ? '' : 's'}`, 'Free extra days. You’re welcome.'],
+    ['?', 'in potato years', 'Our scientists are still working on it.'],
+  ];
+}
+const factsHTML = (year, age) => age < 1 ? '' : `<div class="facts"><h2>Your age, in other words</h2>
+  <p>Roughly worked out from ${year}, since that’s all we have to go on.</p>
+  <div class="fgrid">${funFacts(year, age).map(([n, label, note]) => `<div class="fact"><b>${n}</b><span>${label}</span><small>${note}</small></div>`).join('')}</div></div>`;
+
+/* Ages we don’t believe: under 8 (including not born yet) or over 105.
+   Then we "guess" an age from the name instead, the same one every time,
+   and tell them off for lying. */
+const MIN_AGE = 8, MAX_AGE = 105;
+const believable = age => age >= MIN_AGE && age <= MAX_AGE;
+function guessAge(name) {
+  let h = 7;
+  for (const ch of name.toLowerCase()) h = (h * 31 + ch.codePointAt(0)) % 100003;
+  return 16 + h % 29;   // somewhere from 16 to 44, like most people who take quizzes
+}
+// what we say to someone who lied, and what the age check gets in the breakdown
+function scold(age, year, name) {
+  if (age < 0) return `You told us you were born in ${year}. That hasn’t happened yet. We checked.`;
+  if (age == 0) return `You told us you were born this year. You also typed your name and found the Start button by yourself, which is very advanced for a baby. We don’t believe you, ${name}.`;
+  if (age < MIN_AGE) return `You told us you’re ${age}. You also read the fine print. No ${age}-year-old has ever read the fine print. Nice try, ${name}.`;
+  return `You told us you’re ${age}. The oldest person ever recorded lived to 122, and she never took an online quiz. Nice try, ${name}.`;
+}
+// the age the result shows: the real one, or our guess when we don't believe them
+const shownAge = () => {
+  const age = YEAR - +st.year;
+  return believable(age) ? age : guessAge(st.name.trim());
+};
+
+function drawResult(box) {
+  const name = esc(st.name.trim()), year = +st.year, real = YEAR - year, honest = believable(real), age = shownAge();
+  let line1, line2, conf;
+  if (honest) {
+    line1 = `Hi, ${name}. You are`;
+    line2 = `Or ${age - 1}, if you haven’t had your birthday yet this year. Our algorithm can’t be expected to know everything.`;
+    conf = 'Confidence: 100%';
+  } else {
+    line1 = `Hi, ${name}. We don’t believe your age check, so we worked it out ourselves. You are actually`;
+    line2 = scold(real, year, name) + ' Lying on an age check is a serious matter. Please think about what you’ve done.';
+    conf = 'Confidence: 100% (it’s always 100%)';
+  }
+  box.innerHTML = `<div class="res"><p class="hi">${line1}</p><div class="age">${age}</div>
+    <p class="sub">${line2}</p><span class="conf">${conf}</span>
+    ${factsHTML(honest ? year : YEAR - age, age)}
+    <div class="acts"><button type="button" class="go" id="copy">Copy my result</button><button type="button" class="ghost" id="again">Take it again</button></div>
+    <p class="toast" id="toast"></p></div>`;
+}
+
+function save() { window.claude?.hot?.snapshot?.(() => st); }
+
+$('quiz').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('gname').value.trim(), v = $('gyear').value.trim(), y = +v, err = $('err');
+  const fail = (text, field) => { err.textContent = text; $(field).focus(); };
+  if (!name) return fail('Please enter your first name.', 'gname');
+  if (!/^\d{4}$/.test(v)) return fail('Please enter your year of birth as four digits, like ' + (YEAR - 24) + '.', 'gyear');
+  if (y < 1900) return fail('Please enter a year after 1900.', 'gyear');
+  if (y > YEAR + 50) return fail('Please enter a year closer to now.', 'gyear');
+  st.name = name.slice(0, 40);
+  st.year = v;
+  st.q = 0;
+  draw(true); save();
+});
+$('quiz').addEventListener('input', e => {
+  if (e.target.id == 'gname') st.name = e.target.value;
+  else if (e.target.id == 'gyear') st.year = e.target.value.replace(/\D/g, '');
+  else return;
+  $('err').textContent = '';
+  save();
+});
+$('quiz').addEventListener('click', async e => {
+  const tile = e.target.closest('.tile'), id = e.target.closest('button')?.id;
+  if (tile) {
+    const a = +tile.dataset.a;
+    st.answers[st.q] = a;
+    st.q = st.q == N - 1 ? 'think' : st.q + 1;
+    draw(true); save();
+  } else if (id == 'back') {
+    st.q = st.q == 0 ? 'gate' : st.q - 1; draw(true); save();
+  } else if (id == 'again') {
+    st = { q: 'gate', name: '', year: '', answers: [] }; draw(true); save();
+    $('quiz').scrollIntoView({ block: 'start' });
+  } else if (id == 'copy') {
+    const text = believable(YEAR - +st.year) ? `QuizNook guessed my age from 10 simple questions: ${shownAge()}. Confidence: 100%.`
+      : `I tried to lie to QuizNook about my age. It worked out I’m really ${shownAge()} and told me off.`;
+    try { await navigator.clipboard.writeText(text); $('toast').textContent = 'Copied! Paste it anywhere.'; }
+    catch (_) { $('toast').textContent = 'Couldn’t copy here. Your result: ' + text; }
+  }
+});
+
+// reader comments, newest first
+const COMMENTS = [
+  ['Megan R.', 0, 'It got my age EXACTLY right. How?? I didn’t even tell it.', 412],
+  ['darnell_b', 1, 'I lied about my birth year and it got my age wrong. One star. Not accurate.', 98],
+  ['priyas22', 2, 'My grandma took this and it knew she was 81. She’s a little spooked.', 233],
+  ['Tom Kowalski', 4, 'The sandwich question really narrowed it down for me, I think.', 156],
+  ['jess.m', 6, 'It said I was 34. I am 34. Deleting my browser history right now.', 301],
+  ['carlosm88', 9, 'Took it three times with three different clouds. Same age every time. Incredible consistency.', 187],
+  ['Linda Chen', 13, 'My son explained how it works and honestly I liked it better before.', 76],
+  ['kevinob', 21, 'Can you do one that guesses my name next? I’ll tell you my name.', 64],
+]
+const ago = days => new Date(Date.now() - days * 864e5).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+$('clist').innerHTML = COMMENTS.map(([who, days, text, likes]) =>
+  `<li><div class="who"><b>${who}</b><span>${days ? ago(days) : 'Today'}</span></div><p>${text}</p><div class="likes">${likes} likes · Reply</div></li>`).join('');
+
+function start(data) {
+  if (data && (typeof data.q == 'number' || ['gate', 'think', 'done'].includes(data.q))) st = { ...st, ...data };
+  if (st.q == 'think') st.q = 'done';
+  draw();
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
